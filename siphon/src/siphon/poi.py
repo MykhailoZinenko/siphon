@@ -23,15 +23,18 @@ def leak_profile(traces_by_capture, inputs_by_capture, flashed_weights,
     between = np.zeros(traces.shape[1])
     within = np.zeros(traces.shape[1])
     for sign in (1, -1):
-        block = traces[np.sign(values) == sign]
-        mags = np.abs(values[np.sign(values) == sign])
+        mask = np.sign(values) == sign                 # traces whose v has this sign
+        block = traces[mask]                           # their traces
+        mags = np.abs(values[mask])                    # and their |v|, row for row
         present, counts = np.unique(mags, return_counts=True)
         usable = present[counts >= 2]                  # need >=2 traces for a variance
         if len(usable) < 3:                            # need >=3 magnitudes to see a gradient
             continue
-        means = np.stack([block[mags == m].mean(0) for m in usable])       # E[trace | |v|]
-        between += means.var(0)                        # spread of the per-magnitude means
-        within += np.stack([block[mags == m].var(0) for m in usable]).mean(0)
+        groups = [block[mags == m] for m in usable]    # the traces of each magnitude
+        class_means = np.stack([g.mean(axis=0) for g in groups])   # E[trace | |v| = m]
+        class_vars = np.stack([g.var(axis=0) for g in groups])     # Var[trace | |v| = m]
+        between += class_means.var(axis=0)             # spread of the per-magnitude means
+        within += class_vars.mean(axis=0)              # noise inside a magnitude
     if not between.any():
         raise ValueError("not enough distinct magnitudes of v to locate the leak")
     return between / np.maximum(within, 1e-12)          # between-magnitude / within

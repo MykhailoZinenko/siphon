@@ -50,7 +50,15 @@ int32_t network_forward(const int8_t input[])
             
             for (int i = 0; i < current_input_size; i++) {
                 int8_t w = (layer == 0) ? L1_W[o][i] : L2_W[o][i];
-                acc += (int32_t)current_input[i] * w;
+                // volatile forces the product into memory instead of letting the
+                // compiler fuse it into a single smlabb. Without it w*x never
+                // exists as a value - measured, the loop carries SNR < 1.5 while
+                // the post-loop accumulate carries 238 - so the only attackable
+                // point is after `acc += bias` and templates then depend on the
+                // bias. The store happens before the bias is added, so this
+                // point is bias-free by construction.
+                volatile int32_t product = (int32_t)current_input[i] * w;
+                acc += product;
             }
 
             // add bias and scale
