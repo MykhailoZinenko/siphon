@@ -18,6 +18,44 @@ import numpy as np
 from .templates import RIDGE
 
 
+def key_function(mode: str):
+    """How an accumulator value is turned into a template index.
+
+    Keying on acc itself is the most informative but asks for the most classes,
+    which is the objection to templating a 32-bit value. Coarser keys merge
+    classes, so each template gets more traces at the cost of discrimination:
+
+      acc       the value itself
+      low8      its low byte  (the only part that moves at small |acc|)
+      low16     its low halfword
+      hw        Hamming weight of the whole 32-bit word
+      hw_bytes  Hamming weight of each byte, as a 4-dimensional index
+
+    Note the device holds acc in a register and never writes it to memory in
+    the fused build, so a byte-wise key is a way of coarsening the class set,
+    not of targeting a byte-wide bus transfer.
+    """
+    import numpy as np
+    pop = np.array([bin(i).count("1") for i in range(256)], dtype=np.int64)
+
+    def bytes_of(values):
+        bits = np.asarray(values, dtype=np.int64) & 0xFFFFFFFF
+        return [(bits >> s) & 0xFF for s in (0, 8, 16, 24)]
+
+    if mode == "acc":
+        return lambda v: np.asarray(v, dtype=np.int64)
+    if mode == "low8":
+        return lambda v: np.asarray(v, dtype=np.int64) & 0xFF
+    if mode == "low16":
+        return lambda v: np.asarray(v, dtype=np.int64) & 0xFFFF
+    if mode == "hw":
+        return lambda v: sum(pop[b] for b in bytes_of(v))
+    if mode == "hw_bytes":
+        # one index per (hw of byte0, byte1, byte2, byte3), packed into an int
+        return lambda v: sum(pop[b] * (33 ** i) for i, b in enumerate(bytes_of(v)))
+    raise ValueError(f"unknown accumulator key {mode!r}")
+
+
 @dataclass
 class JointResult:
     neuron: int
@@ -83,19 +121,26 @@ def acc_profile(traces_by_capture, values_by_capture, min_class: int = 20) -> np
 
 
 def build(values: np.ndarray, leakage: np.ndarray, min_class: int = 8):
-    """One Gaussian per accumulator value; thin classes are dropped, not trusted."""
+    """One Gaussian per accumulator value; thin classes are dropped, not trusted.
+
+    `leakage` is (traces,) for a single point or (traces, points) for several.
+    """
+    leakage = np.atleast_2d(leakage.T).T if leakage.ndim == 1 else leakage
+    width = leakage.shape[1]
     out = {}
     for value in np.unique(values):
         rows = leakage[values == value]
-        if len(rows) < min_class:
+        if len(rows) < max(min_class, width + 1):     # covariance needs the rows
             continue
-        var = float(rows.var(ddof=1)) + RIDGE
-        out[int(value)] = (float(rows.mean()), var, float(np.log(var)))
+        cov = np.atleast_2d(np.cov(rows, rowvar=False)) + RIDGE * np.eye(width)
+        out[int(value)] = (rows.mean(axis=0), np.linalg.inv(cov),
+                           float(np.linalg.slogdet(cov)[1]))
     return out
 
 
 def score(templates, leakage: np.ndarray, inputs: np.ndarray,
-          weights, biases, min_coverage: float = 0.9) -> dict[tuple[int, int], float]:
+          weights, biases, min_coverage: float = 0.9,
+          key=None) -> dict[tuple[int, int], float]:
     """Log-likelihood of every (w, b), eq. 4.33 with a two-dimensional hypothesis.
 
     Only 14 input values exist, so the per-trace distances collapse into a table
@@ -110,23 +155,25 @@ def score(templates, leakage: np.ndarray, inputs: np.ndarray,
     """
     levels = np.unique(inputs)
     counts = np.array([int((inputs == level).sum()) for level in levels])
+    key = key or (lambda v: np.asarray(v, dtype=np.int64))
+    leakage = np.atleast_2d(leakage.T).T if leakage.ndim == 1 else leakage
     classes = np.array(sorted(templates))
     index = {c: i for i, c in enumerate(classes)}
-    means = np.array([templates[c][0] for c in classes])
-    inverse = 1.0 / np.array([templates[c][1] for c in classes])
-    log_det = np.array([templates[c][2] for c in classes])
 
     # distance of every trace to every class, summed per input level
     table = np.zeros((len(levels), len(classes)))
     for i, level in enumerate(levels):
         rows = leakage[inputs == level]
-        delta = rows[:, None] - means[None, :]
-        table[i] = (delta ** 2 * inverse[None, :] + log_det[None, :]).sum(axis=0)
+        for c, value in enumerate(classes):
+            mean, inverse, log_det = templates[int(value)]
+            delta = rows - mean
+            table[i, c] = (np.einsum("ij,jk,ik->i", delta, inverse, delta)
+                           + log_det).sum()
 
     out = {}
     for w in weights:
         for b in biases:
-            needed = (w * levels + b).astype(np.int64)
+            needed = key((w * levels + b).astype(np.int64))
             covered = np.array([int(v) in index for v in needed])
             used = int(counts[covered].sum())
             if used < min_coverage * counts.sum():

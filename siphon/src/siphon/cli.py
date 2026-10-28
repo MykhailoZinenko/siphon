@@ -171,7 +171,10 @@ def capture_joint(config: Path = typer.Option(..., "--config", "-c"),
                   count: int = typer.Option(500, "--count", "-n"),
                   context: str = typer.Option("zero", "--context",
                                               help="the other nine columns: target|zero|random"),
-                  seed: int = typer.Option(1, "--seed")):
+                  seed: int = typer.Option(1, "--seed"),
+                  params: str = typer.Option("clone", "--params",
+                                             help="requantisation: clone (the attacker's own) "
+                                                  "or target (to isolate it from the bias)")):
     """Joint (weight, bias) campaign on a device the attacker owns: sweep the bias, rotate the weight."""
     from .campaign import joint_schedule
     from .capture import Step, execute
@@ -186,10 +189,12 @@ def capture_joint(config: Path = typer.Option(..., "--config", "-c"),
             label=f"capture {k}", out=where / f"k{k}", count=count, column=cfg.column,
             rows=_campaign_rows(cfg, values, context, seed),
             # the attacker owns this device, so its requantisation is his own too
-            arrays=(("L1_B", (bias,) * cfg.neurons),
-                    ("L1_M0", (CLONE_M0,) * cfg.neurons),
-                    ("L1_N", (CLONE_SHIFT,) * cfg.neurons)),
-            note=f"b = {bias:+d}, column {cfg.column} = {values}, rest {context}"))
+            arrays=(("L1_B", (bias,) * cfg.neurons),) + (
+                () if params == "target" else
+                (("L1_M0", (CLONE_M0,) * cfg.neurons),
+                 ("L1_N", (CLONE_SHIFT,) * cfg.neurons))),
+            note=f"b = {bias:+d}, column {cfg.column} = {values}, rest {context}"
+                 f"{'' if params == 'target' else ', clone requant'}"))
 
     with ui.Session("joint (weight, bias) campaign",
                     subtitle=[f"column {cfg.column}, {len(plan)} flashes x {count} traces",
@@ -205,7 +210,7 @@ def capture_joint(config: Path = typer.Option(..., "--config", "-c"),
         (where / "biases.txt").write_text(
             "".join(f"{k} {b}\n" for k, (b, _) in enumerate(schedule)))
         (where / "context.txt").write_text(
-            f"context {context}\nseed {seed}\ncolumn {cfg.column}\nparams clone\n"
+            f"context {context}\nseed {seed}\ncolumn {cfg.column}\nparams {params}\n"
             f"biases {' '.join(str(b) for b, _ in schedule)}\n")
         s.done("joint campaign complete", artefact=where)
 
