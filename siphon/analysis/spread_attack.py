@@ -1,0 +1,272 @@
+"""Score a victim's weights against a one-flash `spread` campaign.
+
+The campaign flashed 784 weights of our own choosing, once, and moved the probe
+instead of the flash: with the inputs zeroed, probing index j leaves `W[j]*q` in
+the accumulator from iteration j to the end of the loop, so every template class
+comes from the same flash. Nothing of the victim is used but the architecture.
+
+Usage (tag, then flags):
+
+    venv/bin/python siphon/analysis/spread_attack.py spread7 \
+        --setup mnist-tail --points 12 --spacing 8 --floor 28400 \
+        --indices 0:784:20 --dump recovered.json
+
+Memory: captures are memory-mapped and only the POI columns are ever copied.
+A 128-capture campaign materialised as float64 is 7.5 GB and has taken this
+machine down twice (CLAUDE.md, "Analysis scripts must slice POI columns").
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from siphon.core import dataset, poi                                  # noqa: E402
+from siphon.core.methods import methods as method_registry            # noqa: E402
+from siphon.setup import Setup                                        # noqa: E402
+
+
+def capture_columns(folder, columns):
+    """One capture, POI columns only. The mapped array is never copied whole."""
+    mapped, xs = dataset.load_capture(folder, mmap=True)
+    out = np.array(mapped[:, list(columns)], dtype=np.float64)
+    del mapped
+    return out, xs
+
+
+def pick_points(profile, count, spacing, lo, hi):
+    """Greedy top-`count` samples at least `spacing` apart, inside [lo, hi)."""
+    usable = profile.copy()
+    usable[:max(0, lo)] = -np.inf
+    usable[max(0, hi):] = -np.inf
+    chosen = []
+    while len(chosen) < count:
+        best = int(usable.argmax())
+        if not np.isfinite(usable[best]):
+            break
+        chosen.append(best)
+        usable[max(0, best - spacing):best + spacing + 1] = -np.inf
+    return sorted(chosen)
+
+
+def parse_indices(spec, limit=784):
+    if ":" in spec:
+        parts = [int(v) if v else None for v in spec.split(":")]
+        start, stop = parts[0] or 0, parts[1] if len(parts) > 1 and parts[1] else limit
+        step = parts[2] if len(parts) > 2 and parts[2] else 1
+        return list(range(start, stop, step))
+    return [int(v) for v in spec.split(",") if v.strip()]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("tag", help="campaign tag, i.e. data/spread_<tag>")
+    ap.add_argument("--setup", default="mnist-tail",
+                    help="setup whose device offset the campaign was captured at")
+    ap.add_argument("--points", type=int, default=12)
+    ap.add_argument("--spacing", type=int, default=8)
+    ap.add_argument("--floor", type=int, default=28400,
+                    help="lowest ABSOLUTE sample a point may use. Points must "
+                         "follow the last probed iteration, and the magnitude of "
+                         "the accumulator leaks after the loop, not inside it.")
+    ap.add_argument("--ceil", type=int, default=28800)
+    ap.add_argument("--indices", default="0:784:20", help="e.g. 0:784:20 or 0,80,160")
+    ap.add_argument("--traces", type=int, default=0, help="attack traces, 0 = all")
+    ap.add_argument("--qmin", type=int, default=0,
+                    help="keep only attack traces with |q| >= this. A template is "
+                         "keyed on w*q: at |q|=1 adjacent weights are one apart, "
+                         "at |q|=127 they are 127 apart.")
+    ap.add_argument("--bootstrap", type=int, default=0,
+                    help="resamples of the PROFILING set, the only confidence "
+                         "signal that needs no ground truth")
+    ap.add_argument("--dump", help="write the recovered weights here as JSON")
+    ap.add_argument("--rest-grid", metavar="LO:HI:STEP",
+                    help="treat the accumulator offset as UNKNOWN and fit it from "
+                         "this grid, scoring pairs (weight, offset) instead of "
+                         "weights alone. The only difference between the victim's "
+                         "device and an adversary's is the bias constant, which "
+                         "enters the accumulator as a pure additive shift, so a "
+                         "fit over this grid is what removes the assumption that "
+                         "the campaign carries the victim's bias.")
+    ap.add_argument("--shared-offset", action="store_true",
+                    help="with --rest-grid, the offset is ONE number for the "
+                         "device, not one per weight: pick the candidate that "
+                         "maximises the total likelihood over every attacked "
+                         "index, then read the weights off at that candidate. "
+                         "Fitting it per index lets a spurious offset mimic a "
+                         "shift in the weight; sharing it cannot.")
+    ap.add_argument("--also", action="append", default=[], metavar="TAG:SETUP",
+                    help="fit templates from this campaign as well, e.g. "
+                         "mid11:mnist-mid. Points are chosen on the primary "
+                         "campaign and then sliced at the same ABSOLUTE samples "
+                         "in each extra one, which is what its own frame offset "
+                         "is recorded for. The bootstrap says the templates are "
+                         "the noisy part, so pooling two independent weight sets "
+                         "is the lever the measurements point at.")
+    args = ap.parse_args()
+
+    setup = Setup.load(args.setup)
+    device, target, _ = setup.build()
+    offset = int(device.offset or 0)
+    truth = np.array(target.truth()["weights"])
+    root = setup.data_root
+
+    found = dataset.spread_captures(root, args.tag)
+    print(f"campaign spread_{args.tag}: {len(found)} probed indices, "
+          f"{len({v for _, v, _ in found})} distinct weights, "
+          f"indices {found[0][0]}..{found[-1][0]}, frame offset {offset}")
+
+    # Pooled SNR over v. On the 128-flash campaigns this was confounded with the
+    # flash (a class lived in one capture only); with one flash it is not.
+    cache = root / f"spread_{args.tag}" / "snr_profile.npy"
+    if cache.exists():
+        profile = np.load(cache)
+    else:
+        traces, inputs, weights = [], [], []
+        for _, value, folder in found:
+            t, x = dataset.load_capture(folder, mmap=True)
+            traces.append(t)
+            inputs.append(x)
+            weights.append(value)
+        profile = poi.leak_profile(traces, inputs, weights, min_class=8)
+        del traces
+        np.save(cache, profile)
+    print(f"SNR profile: max {profile.max():.1f} at absolute "
+          f"{int(profile.argmax()) + offset}")
+
+    chosen = pick_points(profile, args.points, args.spacing,
+                         args.floor - offset, args.ceil - offset)
+    if not chosen:
+        raise SystemExit(f"no samples in [{args.floor}, {args.ceil}) for this frame")
+    print(f"{len(chosen)} points, absolute {[c + offset for c in chosen]}")
+    print(f"  SNR there: {[round(float(profile[c]), 2) for c in chosen]}")
+
+    cols, xs, ws = [], [], []
+    for _, value, folder in found:
+        c, x = capture_columns(folder, chosen)
+        cols.append(c)
+        xs.append(x)
+        ws.append(value)
+    for spec in args.also:
+        tag, _, other_name = spec.partition(":")
+        other = Setup.load(other_name or args.setup)
+        other_device, _, _ = other.build()
+        other_offset = int(other_device.offset or 0)
+        extra = dataset.spread_captures(other.data_root, tag)
+        wanted = [c + offset - other_offset for c in chosen]
+        if min(wanted) < 0:
+            raise SystemExit(f"{tag} starts at {other_offset}; it does not hold "
+                             f"absolute sample {min(chosen) + offset}")
+        for _, value, folder in extra:
+            c, x = capture_columns(folder, wanted)
+            cols.append(c)
+            xs.append(x)
+            ws.append(value)
+        print(f"  + spread_{tag}: {len(extra)} captures at offset {other_offset}, "
+              f"{len({v for _, v, _ in extra})} distinct weights")
+    ws = np.array(ws)
+
+    method = method_registry.get("templates-product")
+    method.pooled, method.min_class = True, 8
+    if args.rest_grid:
+        lo, hi, step = (int(v) for v in args.rest_grid.split(":"))
+        grid = tuple(range(lo, hi + 1, step))
+        method.rest_mode = "sum"
+        method.rest_candidates = grid
+        print(f"offset fitted from {len(grid)} candidates: "
+              f"{grid[0]}..{grid[-1]} step {step}")
+    sub = list(range(len(chosen)))
+    units = {u.id[0]: u for u in target.units()}
+    model = method.fit(cols, xs, ws, sub, value_of=target.value)
+    print(f"templates: {len(model)} classes from {len(cols)} captures, "
+          f"{sum(len(c) for c in cols)} traces\n")
+
+    def attack(index, mdl):
+        folder = root / f"attack_i{index}"
+        if not (folder / "traces.npy").exists():
+            return None
+        acols, ax = capture_columns(folder, [c + offset for c in chosen])
+        if args.qmin:
+            keep = np.abs(ax) >= args.qmin
+            acols, ax = acols[keep], ax[keep]
+        if args.traces:
+            acols, ax = acols[:args.traces], ax[:args.traces]
+        if not len(ax):
+            return None
+        got = method.score(mdl, acols, ax, units[index].hypotheses, target.value,
+                           unit=units[index], pois=sub, truth=int(truth[index]))
+        order = sorted(got.ranking.items(), key=lambda kv: -kv[1])
+        rank = next((n for n, ((s, _), _) in enumerate(order, 1)
+                     if s == int(truth[index])), None)
+        return got, rank, len(ax)
+
+    probe = parse_indices(args.indices)
+
+    shared = None
+    if args.shared_offset:
+        if not args.rest_grid:
+            raise SystemExit("--shared-offset needs --rest-grid")
+        totals, seen = {}, 0
+        for index in probe:
+            result = attack(index, model)
+            if result is None:
+                continue
+            seen += 1
+            best = {}
+            for (secret, rest), value in result[0].ranking.items():
+                if rest not in best or value > best[rest]:
+                    best[rest] = value
+            for rest, value in best.items():
+                totals[rest] = totals.get(rest, 0.0) + value
+        ranked = sorted(totals.items(), key=lambda kv: -kv[1])
+        shared = ranked[0][0]
+        spread = ranked[0][1] - ranked[1][1] if len(ranked) > 1 else 0.0
+        print(f"offset shared over {seen} indices: {shared:+d} "
+              f"(runner-up {ranked[1][0]:+d}, total log-likelihood "
+              f"{spread:+.1f} better)")
+        # Pass two. Scoring a wide grid makes the common support the traces
+        # usable by every (weight, offset) pair, which judges each hypothesis on
+        # fewer traces and costs accuracy for a reason that has nothing to do
+        # with the device. With the offset now fitted, pin it and re-score.
+        method.rest_candidates = (shared,)
+        print(f"re-scoring with the offset fitted to {shared:+d}\n")
+
+    print(f"{'index':>6} {'truth':>6} {'got':>6} {'rank':>6} {'scored':>9} {'atk':>5}")
+    recovered, exact, near, total = {}, 0, 0, 0
+    for index in probe:
+        result = attack(index, model)
+        if result is None:
+            continue
+        got, rank, used = result
+
+        recovered[str(index)] = int(got.secret)
+        total += 1
+        exact += got.secret == int(truth[index])
+        near += abs(got.secret - int(truth[index])) <= 2
+        extra = f"  offset {got.rest:+d}" if got.rest is not None else ""
+        print(f"{index:6d} {int(truth[index]):+6d} {got.secret:+6d} {str(rank):>6} "
+              f"{got.considered:>4}/{got.offered:<4} {used:>5}{extra}")
+    print(f"\n{exact}/{total} exact, {near}/{total} within +-2")
+
+    if args.dump:
+        Path(args.dump).write_text(json.dumps(recovered))
+        print(f"wrote {len(recovered)} weights to {args.dump}")
+
+    rng = np.random.default_rng(0)
+    for draw in range(args.bootstrap):
+        pick = rng.integers(0, len(cols), len(cols))
+        boot = method.fit([cols[p] for p in pick], [xs[p] for p in pick],
+                          ws[pick], sub, value_of=target.value)
+        hits = sum(1 for i in probe
+                   if (r := attack(i, boot)) and r[0].secret == int(truth[i]))
+        print(f"bootstrap {draw + 1}: {hits}/{total} exact")
+
+
+if __name__ == "__main__":
+    main()

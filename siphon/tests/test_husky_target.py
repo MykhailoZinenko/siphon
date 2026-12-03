@@ -179,3 +179,28 @@ def test_expected_digest_audits_a_flash_without_touching_the_header(target):
     assert a != target.firmware_digest(live=False)   # differs from pristine
     assert target.expected_digest({}) == target.firmware_digest(live=False)
     assert HEADER.read_bytes() == before             # audit must not touch the header
+
+
+# --- the post-loop constants are part of the threat model --------------------
+
+def test_expected_digest_covers_the_bias_and_requantisation():
+    """A campaign that patches the bias must hash differently from one that does not.
+
+    The points carrying the accumulator's magnitude are inside the
+    requantisation, so a campaign leaving these at the victim's values is
+    assuming three numbers it should not have. The audit has to be able to tell
+    the two campaigns apart, or a clone campaign cannot be distinguished from a
+    matched one after the fact.
+    """
+    from siphon.targets.husky_mnist import HuskyMNIST
+
+    target = HuskyMNIST()
+    plain = target.expected_digest({"weights": {0: 5}})
+    shifted = target.expected_digest({"weights": {0: 5}, "bias": -80000})
+    rescaled = target.expected_digest({"weights": {0: 5},
+                                       "requant_q31": 1800000000})
+    assert plain != shifted
+    assert plain != rescaled
+    assert shifted != rescaled
+    # and it is deterministic
+    assert shifted == target.expected_digest({"weights": {0: 5}, "bias": -80000})

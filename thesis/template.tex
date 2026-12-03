@@ -1046,7 +1046,59 @@ matching.
 
 % Related Work
 \section{Related Work}
-[Review relevant scientific literature, compare existing approaches, identify gaps, and position your work within the current research landscape]
+\textbf{Extraction without physical access.} A model can be approximated by
+querying it. Tram\`er et al.\ recover usable copies of models served behind
+prediction interfaces from input--output pairs alone~\cite{tramer2016}. That
+threat model assumes the adversary may query the model but not observe the
+device computing it, and its cost scales with the number of queries. The
+present work assumes the opposite: physical access to one unit, and no useful
+query interface at all. On our second target the output byte is saturated for
+every weight and every stimulus we use, so a query adversary learns nothing
+there, while the side channel does.
+
+\textbf{Architecture rather than parameters.} Batina et al.\ reverse engineer
+the \emph{structure} of a network from electromagnetic emanation, recovering
+activation functions, layer and neuron counts, and output
+classes~\cite{batina2019}. Structure is the coarser secret, and recovering it
+does not yield a working copy. Our question is the finer one: whether the
+parameters themselves can be recovered in sufficient quantity and precision to
+reconstruct a network that behaves like the original.
+
+\textbf{Parameters in floating point.} Joud et al.\ extract IEEE-754
+single-precision parameters from a Cortex-M7 implementation, proposing an
+iterative recovery of single-precision values and identifying bias recovery as
+the main remaining obstacle to full model extraction~\cite{joud2023}. Fillo et
+al.\ recover a single-precision weight bit-exactly with a profiled template
+attack on a Cortex-M4, reporting 99\% success from 171 traces and complete
+success from 263~\cite{fillo2026}. Both target floating-point arithmetic, where
+the exponent and mantissa occupy separate bytes and a weight's bits are
+transferred through memory in a form that can be targeted byte by byte.
+
+\textbf{The gap this work addresses.} Deployed quantized inference does not look
+like that. Weights are small integers, products accumulate in a wide register,
+and the output is rescaled by a fixed-point multiplier~\cite{jacob2018}. Two
+consequences follow, and they are what separate this work from the
+floating-point results above. First, on both of our targets the compiler fuses
+multiplication and accumulation into a single instruction, so the product never
+exists as an addressable value and nothing can be keyed on it; the attackable
+intermediate is the accumulator. Second, the accumulator carries an additive
+term that the adversary does not control -- a bias on one target, the partial
+sum of 783 other products on the other -- so a template keyed on the product
+implicitly assumes the victim's own value for that term. Neither difficulty
+arises when the multiplicand is written to memory as a float. We therefore ask
+under which conditions profiling transfers to a device the adversary owns, and
+what has to enter the hypothesis for it to transfer at all.
+
+\textbf{Methods.} The attacks are the standard profiled ones. Template
+attacks model the leakage of each intermediate value as a
+Gaussian~\cite{chari2002}, and the stochastic model replaces per-value
+distributions with a regression on the bits of the
+intermediate~\cite{schindler2005}. We implement both, along with non-profiled
+and profiled correlation analysis, following the presentation in
+Hou and Breier~\cite{hou2024}, and report where each fails on a quantized
+network and why. The firmware for the second target is the published reference
+implementation of~\cite{scaonqnn}, used unmodified except for one added command
+that zeroes the input vector.
 
 % Methods
 \section{Methods}
@@ -1094,15 +1146,376 @@ on random inputs and comparing decisions.
 
 % Software Architecture
 \section{Software Architecture}
-[If applicable, describe the technical architecture of your solution - system design, components, algorithms, data structures, performance considerations]
+The attack is implemented as one tool, \texttt{siphon}, organised around a
+single claim: an attack is separable from the hardware that measures it and from
+the program under attack. The claim is testable, and the second target tested
+it.
+
+\textbf{The seam.} Every attack in this work reduces to one relation,
+\[
+    \mathit{value} = \mathit{secret} \cdot x + \mathit{rest},
+\]
+with $x$ known to the adversary and $\mathit{rest}$ constant in $x$. On
+target~A, $\mathit{rest}$ is the neuron bias; on target~B it is the partial sum
+of the other 783 products. Methods differ only in whether they treat
+$\mathit{rest}$ as known, as a nuisance parameter, or as part of the
+hypothesis. Targets differ only in where in time the relation is observable and
+how large $\mathit{rest}$ is.
+
+\textbf{Three layers.} \texttt{core} holds the measurement-independent
+algorithms: trace handling, point-of-interest search, Gaussian template
+construction and scoring, leakage models, and the description of what is being
+attacked (a \emph{unit}, the one secret under attack; a \emph{region}, the time
+span and period in which it is observable; a \emph{stimulus}, the inputs sent to
+the device). \texttt{devices} wraps acquisition hardware, exposing a scope that
+is opened once per campaign and a flash-and-verify operation.
+\texttt{targets} wraps the program under attack: how to patch its parameters,
+how to build it, which units it has, where they leak, and how to read its
+ground truth. Each implementation registers itself under a name, so adding one
+does not modify any list.
+
+\textbf{The architectural claim, and its test.} \texttt{core} may not import
+\texttt{devices} or \texttt{targets}, nor name any acquisition vendor. A unit
+test enforces this. Porting from a ChipWhisperer-Lite driving an STM32F303
+running a 10--6--1 network, to a ChipWhisperer-Husky driving its onboard SAM4S
+running a 784-input layer, required new code in \texttt{devices} and
+\texttt{targets} and no change inside \texttt{core}. The oversampling, the
+sample count, the serial protocol, the parameter file format, the loop period
+and the number of weights all changed; the attack did not.
+
+\textbf{Provenance as a correctness mechanism.} A \emph{setup} names a device, a
+target and a method together with their parameters. It is written into every
+capture directory as a stamp recording the device, the target, a hash of the
+parameter file as flashed, the toolchain version and the sample geometry.
+Scoring compares that stamp against the setup in force and refuses traces that
+disagree, rather than warning. This is not convenience. The most expensive
+errors in this work were all the same error: traces analysed against a state
+they were not captured under. A campaign patches the parameter header in place,
+so the header is additionally restored unconditionally, advertises a lock while
+patched, and is scored against a committed pristine copy rather than against
+whatever is flashed at the time. A finished campaign is auditable: the expected
+hash of the header is recomputed on a scratch copy for each capture and compared
+with what that capture's stamp claims.
+
+\textbf{Measurement economics shape the design.} Acquisition cost per trace is
+fixed overhead rather than sample transfer: 500 traces cost approximately the
+same whether the window is 8\,000 or 29\,200 samples, because acquiring 28\,692
+samples takes under a millisecond while a trace costs tens of milliseconds in
+USB and serial round trips. Shrinking the window therefore buys storage, not
+time. Flashing dominates a campaign, which is why the campaign design that
+moves the probe instead of the flash reduces board time by two orders of
+magnitude per recovered weight.
+
+\textbf{Memory.} A campaign of 128 captures at 500 traces of 29\,200 samples is
+7.5\,GB in single precision. Templates need only the handful of samples chosen
+as points of interest, so captures are memory-mapped and only those columns are
+ever materialised, which reduces a bootstrap analysis from 16\,GB of anonymous
+memory to 0.05\,GB with identical results. Point-of-interest search, which does
+need every sample, accumulates per-class count, sum and sum of squares one
+capture at a time instead of pooling the campaign into one array.
+
+\textbf{Run parameters are arguments, not configuration.} Trace counts, point
+counts, spacings and the set of attacked units are command-line flags, because
+the settings that decided several results were found by sweeping them. The
+method is named by the setup and overridable per run, so one set of captures can
+be scored by more than one method for comparison.
 
 % Results
 \section{Results}
-[Present your findings with appropriate figures, tables, and statistical analysis. Focus on factual presentation of results without interpretation]
+
+\subsection{Which distinguisher works on a quantized layer}
+All four methods of~\cite{hou2024}, Section~4.3, were implemented and run
+against target~A. Table~\ref{tab:methods} summarises the outcome.
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{|l|l|p{6.4cm}|}
+        \hline
+        \textbf{Method} & \textbf{Outcome} & \textbf{Limiting property} \\ \hline
+        Non-profiled correlation & partly & identity model degenerates \\ \hline
+        Profiled correlation & yes, 22 traces & needs a leakage model \\ \hline
+        Stochastic model & no & leakage not linear in the bits \\ \hline
+        Templates & yes, 60/60 & --- \\ \hline
+    \end{tabular}
+    \caption{Methods against one layer of target~A.}
+    \label{tab:methods}
+\end{table}
+
+Three of these outcomes are properties of the quantized layer rather than of the
+implementation. First, with the intermediate $v = w\cdot x$ and a correlation
+distinguisher, every weight hypothesis is a scalar multiple of the same vector;
+Pearson correlation is scale invariant, so all 15 candidates produce identical
+$|r|$, with a spread of $4.4\times10^{-16}$. A Hamming-weight model is therefore
+forced rather than chosen. Second, a linear-in-bits model of the measured
+leakage achieves $R^2 = 0.11$ against $0.31$ for a model based on magnitude,
+which is why the stochastic model fails here irrespective of implementation
+quality. Third, a good leakage model is not a good distinguisher: $|v|$ explains
+the leakage best and discriminates worst, because $|w\cdot x| = |w|\cdot|x|$ is
+collinear again, giving a hypothesis correlation of exactly $1.000$.
+
+The Hamming-weight model carries its own degeneracy. For $v>0$,
+$\mathrm{HW}(2v) = \mathrm{HW}(v)$, so weight hypotheses differing by a factor
+of two are indistinguishable; $+3$ and $+6$ correlate at exactly $1.0000$. In
+two's complement a negative $v$ loses a one bit per doubling, so stimuli of both
+signs break the degeneracy partially. Single-bit models do not repair it: bit~0
+collapses $-7$ with $-5$, bit~2 collapses $-7$ with $+1$, and the bit sum
+reaches a hypothesis correlation of $0.998$. Templates keyed on $v$ separate all
+of these.
+
+\subsection{Target A: a complete network}
+With templates, the first layer of target~A is recovered at 60 of 60 weights
+from a single profiling campaign, and at 60 of 60 on each of six bootstrap
+resamples of that campaign, with no unstable cell. Templates transfer between
+input columns at no cost: a $3\times3$ cross-profiling matrix over columns 0, 1
+and 5 gives 6 of 6 in all nine cells, 54 of 54 weights, with off-diagonal
+margins matching the diagonal. A layer therefore costs one campaign rather than
+one per column.
+
+The second layer requires many distinct weight configurations rather than many
+traces: 14 configurations give between 2 and 6 of 6 depending on the subset,
+while 21 or more are stable. All six weights are recovered. The six layer-1
+biases and scales are recovered by profiling over a swept bias and maximising
+likelihood over the pair; four biases are exact and two are off by one, and the
+activations they produce are computed correctly on 97--100\% of traces.
+
+The reconstructed network reproduces the original's decisions on 99.98\% of
+50\,000 random int8 inputs, with 9 disagreements, all at
+$|\mathit{acc}_2 + b_2| \le 7$, that is, on the decision boundary; the hidden
+vector is exact on 99.25\%. This figure carries a caveat that we state rather
+than omit: on this target 91.1\% of activations are saturated, and in 400\,000
+random inputs there is not one where all six hidden units are in their linear
+region. Our error bites only near activation thresholds, where the hidden vector
+is 88--89\% correct within one unit of a threshold and 100\% correct beyond
+five. A network that used its hidden layer more would sit near thresholds more
+often.
+
+The exact constants are not recoverable, only the function they define. For two
+neurons the bias and scale are both wrong in a compensating way, and the
+activation staircase they produce differs from the truth on 12 of 1100
+accumulator values in one case and 3 of 1100 in the other. The second layer's
+scale is not recovered and more traces will not recover it: the logit is a
+deterministic function of a quantity spanning about 210 values, 86 of them with
+usable statistics, which underdetermines the scale. It does not affect
+predictions, because requantisation is monotone.
+
+\subsection{Weight precision, isolated}
+Re-flashing the same target with signed 8-bit weights raises the candidate count
+per weight from 15 to 256 while holding every other property fixed. Recovery
+is 6 of 6 with the victim's own neighbouring weights and 5 of 6 on a device the
+adversary owns with the neighbours zeroed, from a 128-capture campaign and 1000
+attack traces over 975 template classes. The number of points per neuron
+decides it: 1 point gives 2 of 6, 3 gives 5, 5 gives 6, and 7 gives 5 again,
+because beyond five the extra points reach into the neighbouring neuron. The
+matched campaign survives all five bootstrap resamples; the adversary-owned
+campaign does not, so it is reported as a 5 of 6 result.
+
+\subsection{Target B: where a fused multiply-accumulate leaks}
+On target~B the compiler emits a single fused multiply-accumulate instruction
+784 times, so the product never exists as a value. The loop begins at sample 248
+and advances 36 samples per multiply-accumulate. The loop start is located by
+the only landmark that cannot mislead: before the first iteration the trace
+cannot depend on the varied input, so the sample at which the signal-to-noise
+ratio leaves the noise floor, 0.06, is the first iteration; it rises to 4
+immediately.
+
+Three distinct quantities leak at distinguishable times, and confusing them cost
+several wrong conclusions. At sample 264 the operand is fetched; at 268 the
+product is formed; in the loop body the accumulator leaks at a
+signal-to-noise ratio of 2--7; and after the loop, the requantisation branch
+leaks at 200--390 but is two-valued and correlates at $0.00$ with the
+accumulator, carrying one bit. The capture in which the attacked weight is set
+to zero identifies the operand samples for free: the product is identically zero
+there, so any dependence on the stimulus at those samples is the operand being
+loaded. A point-of-interest rule restricted to the attacked multiplication,
+which is structurally attractive because the first iteration precedes every
+other weight load, is refuted on this target: it ranks the true weight 172nd of
+256 at one point and 83rd at ten, on the matched campaign, and no bootstrap
+resample agrees.
+
+\subsection{Target B: profiling on the victim, and on a device we own}
+A campaign that patches the victim's own weight recovers $w_0 = -17$ exactly,
+ranked first of 255 evaluated candidates, on 6 of 6 bootstrap resamples, from 25
+attack traces. The campaign requires 500 traces per flash, which is 35 traces
+per template class; 125 fails outright, 250 gives 3 of 6 resamples and 375 gives
+5 of 6. Five points never succeed at any depth, while ten or twenty do --- the
+default of five carried over from target~A, where a neuron offers six
+accumulate points rather than several hundred.
+
+The adversary-owned campaign, differing only in the other 783 weights, was
+initially recorded as a failure. It is not. Scored at points in the
+requantisation region rather than in the loop, the same campaign recovers
+$w_0 = -17$ ranked first of 255. The templates transferred throughout; they were
+being read at the wrong samples. Scored in the loop they return $-19$ at rank 3
+and do not improve with more points, sitting at rank 53 even at sixty.
+
+\subsection{Target B: one flash, many indices}
+Each weight value had been one flash, which makes flash-to-flash variation and
+weight dependence the same quantity. Because this firmware accepts an override
+of any input index, the probe can move instead: with the stimulus vector zeroed,
+784 weights of our own choosing are flashed once, and probing index $j$ leaves
+$W_j\cdot q$ in the accumulator from iteration $j$ to the end of the loop. Every
+template class then comes from the same flash. Coverage is arranged in advance:
+the victim's own 784 weights contain only 161 distinct values, leaving 458 of
+1507 required classes empty and only 179 of 256 candidates evaluable, whereas a
+chosen set spanning $[-128,127]$ produces all 1507 classes and makes all 256
+evaluable.
+
+From one flash of 512 captures at 250 traces, using twelve points at spacing 8
+in the requantisation region, 680 of 784 weights are recovered exactly
+(86.7\%), 749 within $\pm2$, with a mean absolute error of 0.295 and a maximum
+of 6. The true weight ranks between first and third of 256 at every index.
+Nothing of the victim is used but the architecture. The point set was chosen on
+40 indices and validated on a disjoint 39, where it recovers 39 of 39 exactly.
+Bootstrap resampling of the profiling set gives 76--82\%, so 86.7\% is a
+favourable run rather than a floor.
+
+The point count is not monotone, and weak points are actively harmful
+(Table~\ref{tab:points}). The usable information is after the loop, not inside
+it: in-loop points recover the sign of every weight reliably and almost none of
+its magnitude.
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{|r|r|r|}
+        \hline
+        \textbf{Points} & \textbf{Spacing} & \textbf{Exact of 40} \\ \hline
+         6 &  4 &  5 \\ \hline
+         8 &  4 & 24 \\ \hline
+        12 &  4 & 30 \\ \hline
+        12 &  8 & 33 \\ \hline
+        12 & 16 & 23 \\ \hline
+        40 &  4 & 13 \\ \hline
+    \end{tabular}
+    \caption{Point selection on target~B, adversary-owned campaign.}
+    \label{tab:points}
+\end{table}
+
+What the attack needs from its stimulus is diversity of the product, not
+magnitude and not repetition (Table~\ref{tab:qdiv}). Fourteen traces covering
+all fourteen stimulus values outperform twenty-nine traces covering four.
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{|r|r|r|}
+        \hline
+        \textbf{Attack traces} & \textbf{Distinct stimuli} & \textbf{Exact of 40} \\ \hline
+        100 & 14 & 33 \\ \hline
+         57 & 14 & 32 \\ \hline
+         57 &  8 & 29 \\ \hline
+         29 & 14 & 27 \\ \hline
+         29 &  4 &  8 \\ \hline
+         14 & 14 & 21 \\ \hline
+         14 &  2 &  2 \\ \hline
+    \end{tabular}
+    \caption{Stimulus diversity against trace count, target~B.}
+    \label{tab:qdiv}
+\end{table}
+
+\subsection{Target B: behaviour of the recovered neuron}
+With the stimulus vector zeroed the accumulator is always negative, so the
+rectifier and the 8-bit saturation pin every output byte to $-128$ --- verified
+on every trace of the campaign and of every attack set. A query adversary
+therefore learns nothing under these stimuli, while the side channel recovers
+the weight; the information exists inside the device and only the side channel
+observes it.
+
+Judged by behaviour rather than by parameters, the recovered neuron lies within
+one quantisation code of the original. Exact agreement of the output byte is
+55.6\% on stimuli drawn like a real image and 67.1\% on uniform int8 stimuli,
+but the mean absolute distance is 0.46 codes with a maximum of 3, and the mean
+absolute accumulator error is 2178 where one output code spans 4694. On the
+victim's own image the original returns 44 and the reconstruction 45. Exact
+agreement is therefore the wrong summary for a 784-input layer: 784 small weight
+errors accumulate to about half a code.
 
 % Discussion
 \section{Discussion}
-[Interpret your results, discuss implications, compare with existing work, address limitations, and explain the significance of your findings]
+
+\textbf{Quantization moves the attack, it does not prevent it.} The
+floating-point results in the literature target a weight that is written to
+memory and can be approached byte by
+byte~\cite{joud2023,fillo2026}. Quantized inference removes that
+opportunity: on both of our targets the compiler fuses the multiplication into
+the accumulation, so no instruction ever holds $w\cdot x$. This is not a
+property of our compiler version, which we checked by comparing the generated
+listing against the reference implementation's. The consequence is that the
+only attackable intermediate is the running accumulator, which contains a term
+the adversary neither chooses nor knows. Every difficulty in this work follows
+from that one fact, and so does its resolution.
+
+\textbf{What the adversary must actually possess.} Stating the precondition
+precisely took most of the project, and the answer moved three times. The first
+position was that the campaign must run on a device holding the victim's own
+parameters, which makes the attack nearly circular. The second was that it must
+match the victim's bias and scale but not its other weights, which we measured
+on target~A: an adversary-owned device with arbitrary neighbouring weights
+succeeds as long as it carries the victim's bias and scale, and fails at 1 of 6
+when it carries its own. The third position, which the measurements now
+support, is that nothing of the victim is needed but the architecture --- either
+by placing the hypothesis on the pair (weight, offset) and sweeping the offset
+during profiling, which recovers both, or by attacking at a point where the
+offset is structurally absent. The practical consequence is that
+countermeasures cannot rely on parameter secrecy for profiling resistance.
+
+\textbf{A negative result in this area is a claim about the analysis, not only
+about the device.} Three defects in our own scoring each made the method look
+weaker than it is, and each produced a plausible, publishable-sounding negative.
+A coverage gate silently discarded candidates and then reported the survivor's
+rank out of the full candidate set. Candidates were averaged over different
+subsets of attack traces, which favours small weights, exactly the shape of the
+wrong answers we had recorded. A minimum class size that scaled with the number
+of points deleted templates in proportion to the points requested, which made
+``more points do not help'' true of our floor rather than of the leakage, and
+inverted a finding we had already established on the other target. Separately,
+the conclusion that profiling does not transfer to an adversary-owned device
+survived for ten days and was wrong: the templates transferred, and were being
+read at samples that carry the weight's sign but not its magnitude. We therefore
+report candidate counts alongside every rank, score all candidates on a common
+set of traces, and treat bootstrap resampling of the profiling set as the
+primary confidence signal. The margin between the best and second candidate is
+not one: on target~A the single wrong weight ranked fourth lowest of sixty by
+margin, behind three correct ones.
+
+\textbf{Parameter fidelity is the wrong success criterion at scale.} On a
+six-weight layer, exact recovery and behavioural agreement coincide. On a
+784-input layer they diverge: 86.7\% of weights exact still leaves the output
+byte exactly right only 55.6\% of the time, because 784 small errors accumulate
+into roughly half a quantisation code. The distance in codes, 0.46 on average
+with a maximum of 3, describes the reconstruction far better than either of
+those percentages. We also found that the constants themselves are not always
+identifiable: on target~A two neurons have compensating errors in bias and
+scale that produce nearly the same activation staircase, which is enough to
+steal the function and not enough to match the firmware. Extraction should be
+reported against the function, with the parameter accuracy given as
+supplementary detail.
+
+\textbf{Implications for defence.} Three of our findings point at cheap
+countermeasures. The magnitude of the accumulator leaks in the requantisation,
+not in the multiply-accumulate loop, so protecting the short post-loop sequence
+costs far less than protecting 784 iterations. The attack needs diversity in
+the product rather than many traces or large inputs, so an implementation that
+restricts an adversary's control over individual inputs degrades it sharply:
+fourteen traces spanning fourteen stimulus values beat twenty-nine traces
+spanning four. And the campaign requires a template for the value a zero weight
+produces, without which a zero weight can never be recovered, which suggests
+that the distribution of parameter values interacts with attack cost in ways
+worth studying.
+
+\textbf{Limitations.} Profiling and attack were performed on the same physical
+device throughout. Template attacks are known to degrade across devices, so
+every figure here is an upper bound on what an adversary achieves with a
+different unit of the same product. On target~A, 91.1\% of activations are
+saturated, so the 99.98\% decision agreement is measured on a network that
+barely uses its hidden layer; we quantify the error near activation thresholds
+rather than presenting the aggregate alone, and the training of a target that
+does use its hidden layer is implemented but not yet measured on hardware. The
+86.7\% figure on target~B is a favourable run, with bootstrap resampling of the
+profiling set giving 76--82\%. The second layer's scale on target~A is not
+recovered, and we show it is underdetermined rather than merely noisy. Finally,
+the trace sets behind several recorded figures were lost during the project, so
+those numbers stand as recorded measurements rather than as quantities
+recomputable on demand; the acquisition is scripted, but a repetition is a new
+measurement.
 
 % Conclusion
 \section{Conclusion}

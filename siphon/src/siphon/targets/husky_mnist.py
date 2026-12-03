@@ -47,6 +47,13 @@ TOOLCHAIN = (Path.home() / "Developer/toolchains"
 
 WEIGHTS = "husky_fc1_neuron0_weight_int8"
 FIXED_INPUT = "husky_fixed_input_int8"
+# The post-loop constants, patchable so that a campaign need not carry the
+# victim's own. See HuskyMNIST.flashed().
+DEFINES = {
+    "bias": "HUSKY_FC1_CORRECTED_BIAS_INT32",
+    "requant_q31": "HUSKY_FC1_REQUANT_Q31",
+    "requant_shift": "HUSKY_FC1_REQUANT_SHIFT",
+}
 INPUTS = 784
 
 # Measured on this unit: the loop triggers for 28692 ADC samples at adc_mul=4,
@@ -102,8 +109,16 @@ class HuskyMNIST:
     def flashed(self, assignment: dict):
         """Patch data.h for a campaign capture; the header is always restored.
 
-        `assignment` may set `weights` (index -> value) and `fixed_input`
-        (index -> value). Nothing else of the victim is touched.
+        `assignment` may set `weights` (index -> value), `fixed_input`
+        (index -> value), and the post-loop constants `bias`, `requant_q31` and
+        `requant_shift`. Nothing else of the victim is touched.
+
+        The post-loop constants matter for the threat model. The bias is added
+        and the requantisation applied AFTER the loop, so in-loop points carry
+        neither, but the points that carry the accumulator's MAGNITUDE are in
+        the requantisation itself. A campaign that leaves these at the victim's
+        values is therefore assuming three numbers it should not have; patching
+        them is what lets that assumption be tested rather than argued about.
         """
         with cheader.preserved(HEADER, note=f"flashing {assignment}"):
             if "weights" in assignment:
@@ -116,6 +131,9 @@ class HuskyMNIST:
                 for index, value in assignment["fixed_input"].items():
                     values[int(index)] = int(value)
                 cheader.write_array(HEADER, FIXED_INPUT, values)
+            for key, define in DEFINES.items():
+                if key in assignment:
+                    cheader.write_define(HEADER, define, int(assignment[key]))
             yield
 
     def prepare(self, capture):
@@ -156,6 +174,9 @@ class HuskyMNIST:
                     for i, v in assignment[name].items():
                         values[int(i)] = int(v)
                     cheader.write_array(scratch, key, values)
+            for key, define in DEFINES.items():
+                if key in assignment:
+                    cheader.write_define(scratch, define, int(assignment[key]))
             return hashlib.sha256(scratch.read_bytes()).hexdigest()[:16]
 
     def firmware_digest(self, live: bool = True) -> str:
