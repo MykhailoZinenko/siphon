@@ -88,6 +88,12 @@ def main():
                     help="resamples of the PROFILING set, the only confidence "
                          "signal that needs no ground truth")
     ap.add_argument("--dump", help="write the recovered weights here as JSON")
+    ap.add_argument("--rule", default="snr", choices=("snr", "resolution"),
+                    help="how points are ranked. 'snr' is SNR over the "
+                         "intermediate, which on this target prefers a one-bit "
+                         "rounding branch. 'resolution' ranks by adjacent-class "
+                         "separation over the noise, which is what telling v "
+                         "from v+1 actually requires.")
     ap.add_argument("--refit", action="store_true",
                     help="two passes. Score once, then use the recovered weights "
                          "to label the attack traces by class and regress each "
@@ -175,7 +181,7 @@ def main():
     fingerprint = hashlib.sha256(
         ("|".join(str(f) for _, _, f in found)
          + Path(poi.__file__).read_text()).encode()).hexdigest()[:12]
-    cache = root / f"spread_{args.tag}" / f"snr_profile_{fingerprint}.npy"
+    cache = root / f"spread_{args.tag}" / f"{args.rule}_profile_{fingerprint}.npy"
     if cache.exists():
         profile = np.load(cache)
     else:
@@ -185,10 +191,13 @@ def main():
             traces.append(t)
             inputs.append(x)
             weights.append(value)
-        profile = poi.leak_profile(traces, inputs, weights, min_class=8)
+        if args.rule == "resolution":
+            profile = poi.resolution_profile(traces, inputs, weights, min_class=8)
+        else:
+            profile = poi.leak_profile(traces, inputs, weights, min_class=8)
         del traces
         np.save(cache, profile)
-    print(f"SNR profile: max {profile.max():.1f} at absolute "
+    print(f"{args.rule} profile: max {profile.max():.3f} at absolute "
           f"{int(profile.argmax()) + offset}")
 
     if args.at:
@@ -202,7 +211,7 @@ def main():
     if not chosen:
         raise SystemExit(f"no samples in [{args.floor}, {args.ceil}) for this frame")
     print(f"{len(chosen)} points, absolute {[c + offset for c in chosen]}")
-    print(f"  SNR there: {[round(float(profile[c]), 2) for c in chosen]}")
+    print(f"  {args.rule} there: {[round(float(profile[c]), 3) for c in chosen]}")
 
     cols, xs, ws = [], [], []
     for _, value, folder in found:

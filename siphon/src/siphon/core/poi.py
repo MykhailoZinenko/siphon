@@ -161,3 +161,50 @@ def extra_pois(profile: np.ndarray, primary: int, count: int, separation: int,
         chosen.append(nxt)
         work[max(0, nxt - separation):nxt + separation] = -np.inf
     return sorted(chosen)
+
+
+def resolution_profile(traces_by_capture, inputs_by_capture, flashed_weights,
+                       min_class: int = 8) -> np.ndarray:
+    """Per-sample resolving power: adjacent-class separation over the noise.
+
+    `leak_profile` asks how much of a sample's variance the intermediate
+    explains. A two-level leak maximises that and still cannot say WHICH value
+    produced a trace: on the MNIST target the two samples with SNR 250 and 110
+    are the requantisation's rounding branch, carrying one bit, and on their own
+    they recover 6 of 40 weights where ten samples with SNR between 0.15 and
+    1.12 recover 32. Ranking by SNR there is worse than useless - it is
+    anti-correlated with what the attack needs.
+
+    What the attack needs is the ability to tell NEIGHBOURING values apart, so
+    this ranks samples by
+
+        median_c | mean(c+1) - mean(c) |  /  sd(within a class)
+
+    over consecutive values of the intermediate. At the branch samples that
+    ratio is 0.138; at a sample with SNR 0.66 it is 0.52.
+
+    Streams one capture at a time, like `leak_profile`.
+    """
+    values = [(weight * inputs).astype(np.int64)
+              for inputs, weight in zip(inputs_by_capture, flashed_weights)]
+    present, counts = np.unique(np.concatenate(values), return_counts=True)
+    usable = present[counts >= max(2, min_class)]
+    if len(usable) < 3:
+        raise ValueError("not enough populated classes to measure resolution")
+
+    count, total, square = _class_moments(traces_by_capture, values, usable)
+    means = total / count[:, None]
+    # one pooled within-class standard deviation per sample, so the scale is the
+    # same for every class and the ratio is comparable across samples
+    within = np.maximum(square - count[:, None] * means ** 2, 0.0).sum(axis=0)
+    dof = max(count.sum() - len(usable), 1.0)
+    noise = np.sqrt(within / dof)
+
+    order = np.argsort(usable)                      # consecutive in value
+    steps = np.abs(np.diff(means[order], axis=0))
+    # only neighbours that really are adjacent carry resolution information;
+    # a gap in the lattice says nothing about telling v from v+1
+    adjacent = np.diff(usable[order]) == 1
+    if not adjacent.any():
+        adjacent = np.ones(len(steps), dtype=bool)
+    return np.median(steps[adjacent], axis=0) / np.maximum(noise, 1e-12)
