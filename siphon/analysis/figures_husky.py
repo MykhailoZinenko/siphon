@@ -25,8 +25,14 @@ OUT = Path("figures/husky")
 OFFSET = 18000
 BRANCH, GRADED = 28536, 28516
 
+# The scientific part is typeset in two columns (multicols), so a figure is
+# about 3.3 inches wide. Sizing for that here rather than scaling a wide figure
+# down in LaTeX, which is what makes axis labels unreadable in a printed thesis.
+COL = 3.3
 plt.rcParams.update({
-    "font.size": 9, "axes.grid": True, "grid.alpha": 0.25,
+    "font.size": 7, "axes.labelsize": 7, "axes.titlesize": 7,
+    "xtick.labelsize": 6, "ytick.labelsize": 6, "legend.fontsize": 6,
+    "axes.grid": True, "grid.alpha": 0.25,
     "axes.spines.top": False, "axes.spines.right": False,
     "figure.dpi": 200, "savefig.bbox": "tight",
 })
@@ -53,21 +59,23 @@ def main():
     res = np.load(root / "spread_spread7" / "resolution_profile_25868bf02fc8.npy")
     lo, hi = 28400 - OFFSET, 28800 - OFFSET
     x = np.arange(lo, hi) + OFFSET
-    fig, (a, b) = plt.subplots(2, 1, figsize=(6.0, 3.6), sharex=True)
+    fig, (a, b) = plt.subplots(2, 1, figsize=(COL, 3.0), sharex=True)
     a.semilogy(x, np.maximum(snr[lo:hi], 1e-3), lw=0.9, color="0.25")
     a.set_ylabel("SNR over $v$")
+    a.tick_params(labelbottom=False)
     a.axvline(BRANCH, color="tab:red", lw=0.8, ls="--")
     a.annotate("rounding branch\n(one bit)", (BRANCH, snr[BRANCH - OFFSET]),
-               xytext=(28575, 40), fontsize=8, color="tab:red",
+               xytext=(28560, 25), fontsize=6, color="tab:red",
                arrowprops=dict(arrowstyle="->", color="tab:red", lw=0.7))
     b.plot(x, res[lo:hi], lw=0.9, color="0.25")
     b.axvline(BRANCH, color="tab:red", lw=0.8, ls="--")
     b.axvline(GRADED, color="tab:blue", lw=0.8, ls=":")
     b.annotate("resolves neighbouring\nvalues", (GRADED, res[GRADED - OFFSET]),
-               xytext=(28600, 0.45), fontsize=8, color="tab:blue",
+               xytext=(28560, 0.44), fontsize=6, color="tab:blue",
                arrowprops=dict(arrowstyle="->", color="tab:blue", lw=0.7))
     b.set_ylabel("adjacent-class\nseparation / noise")
-    b.set_xlabel("sample within the acquisition trigger")
+    b.set_xlabel("sample within the trigger")
+    b.tick_params(axis="x", rotation=30)
     fig.align_ylabels()
     fig.savefig(OUT / "poi_criteria.png")
     plt.close(fig)
@@ -85,13 +93,14 @@ def main():
             for k, s in enumerate((BRANCH, GRADED)):
                 tot[s][v] = tot[s].get(v, 0.0) + row[k]
     keep = sorted(v for v in cnt if cnt[v] >= 20)
-    fig, axes = plt.subplots(1, 2, figsize=(6.0, 2.3))
+    fig, axes = plt.subplots(2, 1, figsize=(COL, 3.0), sharex=True)
     for ax, s, title, colour in ((axes[0], BRANCH, f"sample {BRANCH}, SNR 250", "tab:red"),
                                  (axes[1], GRADED, f"sample {GRADED}, SNR 0.66", "tab:blue")):
         ax.plot(keep, [tot[s][v] / cnt[v] for v in keep], ".", ms=1.6, color=colour)
         ax.set_title(title, fontsize=9)
-        ax.set_xlabel("accumulator value $v = w\\,q$")
-    axes[0].set_ylabel("mean leakage")
+        ax.set_ylabel("mean leakage")
+    axes[0].tick_params(labelbottom=False)
+    axes[1].set_xlabel("accumulator value $v = w\\,q$")
     fig.savefig(OUT / "branch_vs_graded.png")
     plt.close(fig)
     print("branch_vs_graded.png")
@@ -104,17 +113,17 @@ def main():
     for name, got in (("without refit", plain), ("with refit", refit)):
         errs[name] = np.array([got[str(i)] - int(truth[i])
                                for i in range(784) if str(i) in got])
-    fig, ax = plt.subplots(figsize=(6.0, 2.2))
+    fig, ax = plt.subplots(figsize=(COL, 1.9))
     bins = np.arange(-7.5, 8.5, 1)
     for name, style in (("without refit", dict(color="0.65")),
                         ("with refit", dict(color="tab:blue", alpha=0.75))):
         e = errs[name]
         ax.hist(np.clip(e, -7, 7), bins=bins,
                 label=f"{name}: {int((e == 0).sum())}/{len(e)} exact", **style)
-    ax.set_xlabel("recovered weight minus true weight")
+    ax.set_xlabel("recovered minus true weight")
     ax.set_ylabel("weights")
     ax.set_yscale("log")
-    ax.legend(frameon=False, fontsize=8)
+    ax.legend(frameon=False, fontsize=6)
     fig.savefig(OUT / "weight_error.png")
     plt.close(fig)
     print("weight_error.png")
@@ -135,7 +144,7 @@ def main():
     mnist_like = np.array([rng.permutation(image) for _ in range(20000)])
     uniform = rng.integers(-128, 128, (20000, 784))
     sets = (("uniform int8", uniform), ("image-like", mnist_like))
-    fig, ax = plt.subplots(figsize=(6.0, 2.2))
+    fig, ax = plt.subplots(figsize=(COL, 1.9))
     width = 0.38
     for k, (name, xs) in enumerate(sets):
         a = forward(truth.astype(np.int64), xs, t["corrected_bias"],
@@ -148,9 +157,9 @@ def main():
                label=f"{name} ({share[0]:.2f}% exact)",
                color=("0.35", "tab:blue")[k])
     ax.set_xticks(range(4))
-    ax.set_xlabel("distance between the two outputs, in quantisation codes")
+    ax.set_xlabel("output distance (quantisation codes)")
     ax.set_ylabel("share of inputs (%)")
-    ax.legend(frameon=False, fontsize=8)
+    ax.legend(frameon=False, fontsize=6)
     fig.savefig(OUT / "output_agreement.png")
     plt.close(fig)
     print("output_agreement.png")

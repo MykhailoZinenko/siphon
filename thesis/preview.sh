@@ -5,14 +5,26 @@
 set -e
 cd "$(dirname "$0")"
 mkdir -p _build
-# biblatex is dropped locally, so its macros must go too: \defbibheading's
-# "#1" is legal inside a biblatex definition and illegal once biblatex is gone,
-# and the resulting error otherwise masks real ones.
-sed -e 's/^\\printbibliography.*$/\\par\\emph{[bibliography omitted in local preview]}/' \
-    -e 's/^\\addbibresource.*$//' \
-    -e 's/^\\usepackage\[backend=biber.*$//' \
-    -e '/^\\defbibheading/,/^}$/d' \
-    template.tex > _build/preview.tex
+# biblatex is dropped locally (biber 2.22 cannot read the installed biblatex),
+# so the bibliography is rendered from references.bib into a plain
+# thebibliography instead of being thrown away. Dropping it is how three
+# placeholder entries and eleven missing ones went unnoticed: a reference list
+# nobody ever renders is a reference list nobody ever checks.
+python3 bib2tex.py references.bib > _build/_bib.tex
+python3 - <<'PYEOF'
+from pathlib import Path
+import re
+src = Path("template.tex").read_text()
+bib = Path("_build/_bib.tex").read_text()
+src = re.sub(r"^\\usepackage\[backend=biber.*$", "", src, flags=re.M)
+src = re.sub(r"^\\addbibresource.*$", "", src, flags=re.M)
+src = re.sub(r"^\\defbibheading.*?^\}$", "", src, flags=re.M | re.S)
+# both \printbibliography calls print every entry on Overleaf, so both get the
+# full list here too
+src = re.sub(r"\\printbibliography\[[^\]]*\]", lambda m: bib, src)
+Path("_build/preview.tex").write_text(src)
+PYEOF
+
 cp -R figures _build/ 2>/dev/null || true
 tectonic -X compile _build/preview.tex --outdir _build -Z continue-on-errors \
   2>&1 | grep -vE "Underfull|Overfull|Missing character|could not represent|warning:" | tail -5
