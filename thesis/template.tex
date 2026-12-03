@@ -1237,7 +1237,9 @@ against target~A; the reference measurements accompanying that text
 are~\cite{houmeasurements}. Table~\ref{tab:methods} summarises the outcome.
 
 \begin{center}
-    \begin{tabular}{|l|l|p{6.4cm}|}
+    \footnotesize
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabular}{|p{2.0cm}|p{1.4cm}|p{2.9cm}|}
         \hline
         \textbf{Method} & \textbf{Outcome} & \textbf{Limiting property} \\ \hline
         Non-profiled correlation & partly & identity model degenerates \\ \hline
@@ -1317,9 +1319,9 @@ because beyond five the extra points reach into the neighbouring neuron. The
 matched campaign survives all five bootstrap resamples; the adversary-owned
 campaign does not, so it is reported as a 5 of 6 result.
 
-\subsection{Target B: where a fused multiply-accumulate leaks}
-On target~B the compiler emits a single fused multiply-accumulate instruction
-784 times, so the product never exists as a value. The loop begins at sample 248 and advances 36 samples per
+\subsection{Target B: where the MAC loop leaks}
+On target~B the compiler emits a single fused multiply-accumulate (MAC)
+instruction 784 times, so the product never exists as a value. The loop begins at sample 248 and advances 36 samples per
 multiply-accumulate (Figure~\ref{fig:looptiming}).
 
 
@@ -1439,6 +1441,7 @@ accumulator across its whole range.
 
 
 \begin{center}
+    \footnotesize
     \begin{tabular}{|r|r|r|}
         \hline
         \textbf{Points} & \textbf{Spacing} & \textbf{Exact of 40} \\ \hline
@@ -1458,7 +1461,8 @@ magnitude and not repetition (Table~\ref{tab:qdiv}). Fourteen traces covering
 all fourteen stimulus values outperform twenty-nine traces covering four.
 
 \begin{center}
-    \begin{tabular}{|l|r|}
+    \footnotesize
+    \begin{tabular}{|p{4.3cm}|r|}
         \hline
         \textbf{Points used} & \textbf{Exact of 40} \\ \hline
         all twelve & 33 \\ \hline
@@ -1473,7 +1477,8 @@ all fourteen stimulus values outperform twenty-nine traces covering four.
 \end{center}
 
 \begin{center}
-    \begin{tabular}{|r|r|r|}
+    \footnotesize
+    \begin{tabular}{|p{1.5cm}|p{1.7cm}|p{1.5cm}|}
         \hline
         \textbf{Attack traces} & \textbf{Distinct stimuli} & \textbf{Exact of 40} \\ \hline
         100 & 14 & 33 \\ \hline

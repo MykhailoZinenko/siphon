@@ -16,20 +16,29 @@ FIELD = re.compile(r"(\w+)\s*=\s*[{\"](.*?)[}\"]\s*,?\s*(?=\n\s*\w+\s*=|\n?\s*\}
 def clean(text):
     """Flatten a BibTeX field to something safe in LaTeX text mode.
 
-    Underscores matter: several DOIs contain one, and an unescaped underscore
-    in text mode is a hard error rather than a warning.
+    URLs are held back and re-emitted inside \\url{}, which xurl can break
+    across lines; escaping their underscores would corrupt them, and leaving
+    them bare overflows a two-column line by more than a centimetre.
     """
     text = " ".join(text.split())
-    # unwrap the commands a .bib field may carry BEFORE braces are stripped,
-    # or \url{x} collapses to the undefined control sequence \urlx
+    held = []
+
+    def hold(match):
+        held.append(match.group(1) if match.lastindex else match.group(0))
+        return f"\0URL{len(held) - 1}\0"
+
+    text = re.sub(r"\\url\{([^{}]*)\}", hold, text)
+    text = re.sub(r"https?://\S+?(?=[,\s]|$)", hold, text)
     for _ in range(3):
-        text = re.sub(r"\\(url|emph|textit|textbf|texttt|mkbibquote)\{([^{}]*)\}",
+        text = re.sub(r"\\(emph|textit|textbf|texttt|mkbibquote)\{([^{}]*)\}",
                       r"\2", text)
     for a, b in (("{", ""), ("}", ""), ("\\&", "&"), ("--", "-")):
         text = text.replace(a, b)
     for ch in ("_", "#", "%", "&"):
         text = text.replace(ch, "\\" + ch)
     text = text.replace("\\\\", "\\")
+    for i, url in enumerate(held):
+        text = text.replace(f"\0URL{i}\0", "\\url{" + url.replace(" ", "") + "}")
     return text
 
 
