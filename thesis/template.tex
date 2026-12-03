@@ -391,9 +391,11 @@ with signed 8-bit weights, so that the effect of weight precision is measured on
 one unchanged platform.
 
 The attack targets the int32 accumulator. On both platforms the compiler emits a
-fused multiply-accumulate (\texttt{smlabb}), so the product $w\cdot x$ never
-exists as an addressable value and no leak point corresponds to it; the
-accumulator is therefore the only usable intermediate. Templates are built as
+fused multiply-accumulate (\texttt{smlabb}), so the product $w\cdot x$ is never
+written to a register or to memory. Leakage associated with the multiplication
+itself is not thereby excluded, and we do observe input-dependent leakage at the
+multiply; we find it unusable for recovery, because at that point the operand
+dominates. The accumulator is the intermediate the attack is built on. Templates are built as
 one multivariate Gaussian per value of that intermediate, with no leakage model,
 and points of interest are located by signal-to-noise ratio over the known
 intermediate rather than by a hypothetical model. Where the accumulator carries
@@ -1002,15 +1004,17 @@ Každá práca odovzdaná v anglickom jazyku musí obsahovať resumé v slovensk
 We evaluate template-based power analysis as a parameter extraction technique
 against quantized neural networks on 32-bit microcontrollers. On both targets
 studied the compiler emits a fused multiply-accumulate, so the individual
-product never exists as an addressable value and the int32 accumulator is the
-only usable intermediate. We build templates as one Gaussian per accumulator
+product is never written to a register or to memory, and the attack is built on
+the int32 accumulator instead. We build templates as one Gaussian per accumulator
 value, with no leakage model, and locate points of interest by signal-to-noise
 ratio over the known intermediate. Where the accumulator carries an unknown
 constant, we sweep it during profiling and make the hypothesis the pair
 (weight, offset), recovering both. On a 10--6--1 network with 4-bit weights we
-recover all 60 first-layer and all 6 second-layer weights with their biases;
-the reconstructed model matches the original decision on 99.98\% of 50\,000
-random inputs. On one neuron of an int8 MNIST first layer, with 784 signed 8-bit
+recover all 60 first-layer and all 6 second-layer weights. Of the six
+first-layer biases four are exact and two are off by one, which still yields
+the correct activation on 97--100\% of traces; the second layer's bias is
+recovered and its scale is not. The reconstructed model matches the original
+decision on 99.98\% of 50\,000 random inputs. On one neuron of an int8 MNIST first layer, with 784 signed 8-bit
 weights, we recover 732 of 784 exactly from a campaign that uses none of the
 victim's weights and none of its inputs, and the reconstruction reproduces the
 original's output on 97.5\% of random inputs. We report the conditions under
