@@ -1,0 +1,160 @@
+"""Figures for the target-B (Husky MNIST) results, from the data on disk.
+
+Each figure here carries one claim made in the thesis, and is generated from the
+campaign and attack traces rather than redrawn by hand. Memory: only the handful
+of sample columns a figure needs is ever materialised.
+
+    venv/bin/python siphon/analysis/figures_husky.py
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from siphon.core import dataset                                       # noqa: E402
+from siphon.setup import Setup                                        # noqa: E402
+
+OUT = Path("figures/husky")
+OFFSET = 18000
+BRANCH, GRADED = 28536, 28516
+
+plt.rcParams.update({
+    "font.size": 9, "axes.grid": True, "grid.alpha": 0.25,
+    "axes.spines.top": False, "axes.spines.right": False,
+    "figure.dpi": 200, "savefig.bbox": "tight",
+})
+
+
+def columns(folder, samples, offset):
+    mapped, xs = dataset.load_capture(folder, mmap=True)
+    out = np.array(mapped[:, [s - offset for s in samples]], dtype=np.float64)
+    del mapped
+    return out, xs
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    setup = Setup.load("mnist-tail")
+    _, target, _ = setup.build()
+    truth = np.array(target.truth()["weights"])
+    root = setup.data_root
+    found = dataset.spread_captures(root, "spread7")
+
+    # ---------------------------------------------------------------- fig 1
+    # Where the leak is, and why the strongest leak is the wrong one.
+    snr = np.load(root / "spread_spread7" / "snr_profile_25868bf02fc8.npy")
+    res = np.load(root / "spread_spread7" / "resolution_profile_25868bf02fc8.npy")
+    lo, hi = 28400 - OFFSET, 28800 - OFFSET
+    x = np.arange(lo, hi) + OFFSET
+    fig, (a, b) = plt.subplots(2, 1, figsize=(6.0, 3.6), sharex=True)
+    a.semilogy(x, np.maximum(snr[lo:hi], 1e-3), lw=0.9, color="0.25")
+    a.set_ylabel("SNR over $v$")
+    a.axvline(BRANCH, color="tab:red", lw=0.8, ls="--")
+    a.annotate("rounding branch\n(one bit)", (BRANCH, snr[BRANCH - OFFSET]),
+               xytext=(28575, 40), fontsize=8, color="tab:red",
+               arrowprops=dict(arrowstyle="->", color="tab:red", lw=0.7))
+    b.plot(x, res[lo:hi], lw=0.9, color="0.25")
+    b.axvline(BRANCH, color="tab:red", lw=0.8, ls="--")
+    b.axvline(GRADED, color="tab:blue", lw=0.8, ls=":")
+    b.annotate("resolves neighbouring\nvalues", (GRADED, res[GRADED - OFFSET]),
+               xytext=(28600, 0.45), fontsize=8, color="tab:blue",
+               arrowprops=dict(arrowstyle="->", color="tab:blue", lw=0.7))
+    b.set_ylabel("adjacent-class\nseparation / noise")
+    b.set_xlabel("sample within the acquisition trigger")
+    fig.align_ylabels()
+    fig.savefig(OUT / "poi_criteria.png")
+    plt.close(fig)
+    print("poi_criteria.png")
+
+    # ---------------------------------------------------------------- fig 2
+    # The same two samples as a function of the accumulator: one bit vs graded.
+    tot = {BRANCH: {}, GRADED: {}}
+    cnt = {}
+    for _, value, folder in found:
+        cols, xs = columns(folder, [BRANCH, GRADED], OFFSET)
+        for row, q in zip(cols, xs):
+            v = int(value) * int(q)
+            cnt[v] = cnt.get(v, 0) + 1
+            for k, s in enumerate((BRANCH, GRADED)):
+                tot[s][v] = tot[s].get(v, 0.0) + row[k]
+    keep = sorted(v for v in cnt if cnt[v] >= 20)
+    fig, axes = plt.subplots(1, 2, figsize=(6.0, 2.3))
+    for ax, s, title, colour in ((axes[0], BRANCH, f"sample {BRANCH}, SNR 250", "tab:red"),
+                                 (axes[1], GRADED, f"sample {GRADED}, SNR 0.66", "tab:blue")):
+        ax.plot(keep, [tot[s][v] / cnt[v] for v in keep], ".", ms=1.6, color=colour)
+        ax.set_title(title, fontsize=9)
+        ax.set_xlabel("accumulator value $v = w\\,q$")
+    axes[0].set_ylabel("mean leakage")
+    fig.savefig(OUT / "branch_vs_graded.png")
+    plt.close(fig)
+    print("branch_vs_graded.png")
+
+    # ---------------------------------------------------------------- fig 3
+    # Recovery error over the whole neuron, with and without the refit.
+    plain = json.loads(Path("siphon/runs/spread7_recovered784.json").read_text())
+    refit = json.loads(Path("siphon/runs/spread7_recovered784_refit.json").read_text())
+    errs = {}
+    for name, got in (("without refit", plain), ("with refit", refit)):
+        errs[name] = np.array([got[str(i)] - int(truth[i])
+                               for i in range(784) if str(i) in got])
+    fig, ax = plt.subplots(figsize=(6.0, 2.2))
+    bins = np.arange(-7.5, 8.5, 1)
+    for name, style in (("without refit", dict(color="0.65")),
+                        ("with refit", dict(color="tab:blue", alpha=0.75))):
+        e = errs[name]
+        ax.hist(np.clip(e, -7, 7), bins=bins,
+                label=f"{name}: {int((e == 0).sum())}/{len(e)} exact", **style)
+    ax.set_xlabel("recovered weight minus true weight")
+    ax.set_ylabel("weights")
+    ax.set_yscale("log")
+    ax.legend(frameon=False, fontsize=8)
+    fig.savefig(OUT / "weight_error.png")
+    plt.close(fig)
+    print("weight_error.png")
+
+    # ---------------------------------------------------------------- fig 4
+    # Behaviour: how far the reconstruction's output is from the original's.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from evaluate_neuron import forward
+    from siphon.targets import cheader
+    from siphon.targets.husky_mnist import PRISTINE
+    t = target.truth()
+    zp = cheader.read_define(PRISTINE, "HUSKY_FC1_OUTPUT_ZP")
+    image = np.array(t["fixed_input"], dtype=np.int64)
+    rec = truth.astype(np.int64).copy()
+    for i in range(784):
+        rec[i] = refit[str(i)]
+    rng = np.random.default_rng(0)
+    mnist_like = np.array([rng.permutation(image) for _ in range(20000)])
+    uniform = rng.integers(-128, 128, (20000, 784))
+    sets = (("uniform int8", uniform), ("image-like", mnist_like))
+    fig, ax = plt.subplots(figsize=(6.0, 2.2))
+    width = 0.38
+    for k, (name, xs) in enumerate(sets):
+        a = forward(truth.astype(np.int64), xs, t["corrected_bias"],
+                    t["requant_q31"], t["requant_shift"], zp)
+        b = forward(rec, xs, t["corrected_bias"], t["requant_q31"],
+                    t["requant_shift"], zp)
+        d = np.abs(a - b)
+        share = [100 * (d == j).mean() for j in range(4)]
+        ax.bar(np.arange(4) + (k - 0.5) * width, share, width,
+               label=f"{name} ({share[0]:.2f}% exact)",
+               color=("0.35", "tab:blue")[k])
+    ax.set_xticks(range(4))
+    ax.set_xlabel("distance between the two outputs, in quantisation codes")
+    ax.set_ylabel("share of inputs (%)")
+    ax.legend(frameon=False, fontsize=8)
+    fig.savefig(OUT / "output_agreement.png")
+    plt.close(fig)
+    print("output_agreement.png")
+
+
+if __name__ == "__main__":
+    main()

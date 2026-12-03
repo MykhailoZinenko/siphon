@@ -1320,12 +1320,16 @@ campaign does not, so it is reported as a 5 of 6 result.
 
 \subsection{Target B: where a fused multiply-accumulate leaks}
 On target~B the compiler emits a single fused multiply-accumulate instruction
-784 times, so the product never exists as a value. The loop begins at sample 248
-and advances 36 samples per multiply-accumulate. The loop start is located by
-the only landmark that cannot mislead: before the first iteration the trace
-cannot depend on the varied input, so the sample at which the signal-to-noise
-ratio leaves the noise floor, 0.06, is the first iteration; it rises to 4
-immediately.
+784 times, so the product never exists as a value. The loop begins at sample 248 and advances 36 samples per
+multiply-accumulate (Figure~\ref{fig:looptiming}).
+
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\linewidth]{figures/loop_timing.png}
+    \caption{Locating the multiply-accumulate loop on target~B. Before the first iteration the trace cannot depend on the varied stimulus, so the sample at which the signal-to-noise ratio leaves the noise floor is the first iteration.}
+    \label{fig:looptiming}
+\end{figure}
 
 Three distinct quantities leak at distinguishable times, and confusing them cost
 several wrong conclusions. At sample 264 the operand is fetched; at 268 the
@@ -1384,6 +1388,14 @@ $\pm2$, mean absolute error 0.130. The improvement is established on the full
 same comparison gives 5 against 2 and $p = 0.45$; a 39-weight subsample has a
 confidence interval 17 percentage points wide and cannot separate the two.
 
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\linewidth]{figures/weight_error.png}
+    \caption{Recovery error over all 784 weights of target~B, before and after the second-pass recalibration. The vertical axis is logarithmic; no weight is wrong by more than six.}
+    \label{fig:weighterror}
+\end{figure}
+
 The campaign uses none of the victim's 784 weights and none of its inputs. It
 does carry the victim's bias and two requantisation constants, because the
 usable points lie in the post-loop sequence that applies them; Section
@@ -1399,15 +1411,33 @@ Within that post-loop region the leakage that carries the magnitude is
 account of the attack. Two of the twelve points have a signal-to-noise ratio of
 250 and 110; the other ten lie between 0.15 and 1.12. Removing the two strong
 points costs one weight of forty, while keeping only the two strong points
-costs twenty-seven (Table~\ref{tab:ablate}). The strong samples are a
-two-valued function of the accumulator, the rounding branch of the
-requantisation, and carry one bit: the median difference between the means of
-adjacent value classes there is 0.138 of the within-class noise, against 0.52
-at a point with a signal-to-noise ratio of 0.66. Signal-to-noise ratio over the
+costs twenty-seven (Table~\ref{tab:ablate}). The strong samples are the
+rounding branch of the requantisation and carry one bit: the median difference
+between the means of adjacent value classes there is 0.138 of the within-class
+noise, against 0.52 at a point with a ratio of 0.66. Signal-to-noise ratio over the
 intermediate, which is the criterion used to locate every other result in this
 work, is therefore anti-correlated with discriminability in this region, and a
 ratio of adjacent-class separation to noise is the statistic that ranks these
-samples correctly.
+samples correctly (Figure~\ref{fig:poicriteria}). Figure~\ref{fig:branchgraded}
+shows the two kinds of sample directly: at the strongest sample the leakage
+takes two values and says only which way the rounding went, while at a sample
+with a signal-to-noise ratio four hundred times smaller it varies with the
+accumulator across its whole range.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\linewidth]{figures/poi_criteria.png}
+    \caption{Two criteria over the post-loop region of target~B. The strongest leakage (top) is the requantisation's rounding branch. Ranking instead by how far apart neighbouring value classes lie relative to the noise (bottom) selects different samples, and dips exactly where the signal-to-noise ratio peaks.}
+    \label{fig:poicriteria}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\linewidth]{figures/branch_vs_graded.png}
+    \caption{Mean leakage against the accumulator at the two samples marked in Figure~\\ref{fig:poicriteria}. The high signal-to-noise sample carries one bit; the weak one is graded in the value and is what resolves the weight.}
+    \label{fig:branchgraded}
+\end{figure}
+
 
 \begin{table}[h]
     \centering
@@ -1477,6 +1507,14 @@ distance of 0.025 and 0.103 output codes and a maximum of one and two
 respectively. The mean absolute accumulator error is 1016 and 1416, where one
 output code spans 4694. On the victim's own image the original returns $-84$ and
 the reconstruction $-83$.
+
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\linewidth]{figures/output_agreement.png}
+    \caption{Distance between the reconstruction's output byte and the original's, over 20\,000 stimuli of each kind. No input produces a disagreement of more than two quantisation codes.}
+    \label{fig:outputagreement}
+\end{figure}
 
 The forward model used for this comparison is transcribed from the firmware and
 validated against the four input--output pairs published with the reference
