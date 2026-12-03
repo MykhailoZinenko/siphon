@@ -87,7 +87,7 @@ def test_the_accumulator_poi_is_found_without_a_model(campaign):
     # Every neuron reads the same input, so all of them leak at all the points;
     # as in the weight attack, the assignment comes from separating the peaks
     # and taking them in execution order, not from each neuron's own argmax.
-    from siphon.poi import assign_pois
+    from siphon.core.poi import assign_pois
     schedule, traces, inputs, weights, biases = campaign
     profiles = {n: jt.acc_profile(traces, jt.accumulators(
         inputs, [w[n] for w in weights], biases)) for n in range(NEURONS)}

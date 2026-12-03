@@ -16,8 +16,8 @@ import numpy as np
 
 from siphon import joint as jt
 from siphon.config import Config
-from siphon.poi import assign_pois
-from siphon.traces import (ground_truth, ground_truth_bias, load_inputs,
+from siphon.core.poi import assign_pois
+from siphon.core.traces import (ground_truth, ground_truth_bias, load_inputs,
                            load_manifest, load_traces)
 
 KEYS = ("acc", "low8", "hw_bytes", "hw")

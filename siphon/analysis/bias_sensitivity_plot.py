@@ -15,8 +15,8 @@ import numpy as np
 from pathlib import Path
 
 from siphon.config import Config
-from siphon.poi import leak_profile
-from siphon.traces import load_inputs, load_manifest, load_traces
+from siphon.core.poi import leak_profile
+from siphon.core.traces import load_inputs, load_manifest, load_traces
 
 OUT = Path("figures/9_bias_sensitivity.png")
 ACC = 4237                                     # neuron 0's selected point

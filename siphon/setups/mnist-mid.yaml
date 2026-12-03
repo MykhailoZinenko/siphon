@@ -1,0 +1,18 @@
+# Same device and target as `mnist`, cropped to the MIDDLE and tail of the trigger.
+#
+# For the span-256 campaign the covering weight set lives in indices 0..255, so
+# every point from iteration 256 onward is legal for all 256 probed indices. That
+# is sample ~9430 at the worst-case 36 samples per MAC, which finally makes the
+# strong in-loop samples (9984, 14880) usable from a clone - they sit before
+# 18000 and the span-512 campaign cropped them away.
+#
+# The offset is recorded in every stamp. Absolute sample s is column s - 9000.
+name: mnist-mid
+device: husky
+target: husky_mnist
+method: templates-product
+data: data
+params:
+  device:
+    samples: 19800
+    offset: 9000

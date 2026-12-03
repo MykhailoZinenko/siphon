@@ -1,0 +1,20 @@
+# Same device and target as `mnist`, but only the tail of the trigger.
+#
+# For the one-flash-many-indices campaign the usable points all lie after the
+# last probed iteration: with the inputs zeroed, a point in iteration k carries
+# index j's product only for k >= j, and the covering weight set is confined to
+# indices 0..511. So nothing below ~18800 can be used, and keeping the first
+# 18000 samples would have cost 10 GB of disk the machine does not have.
+#
+# The offset is recorded in every capture's stamp, because a cropped frame is
+# comparable to a full one only through that number. Absolute sample s of a
+# `mnist` capture is column s - 18000 here.
+name: mnist-tail
+device: husky
+target: husky_mnist
+method: templates-product
+data: data
+params:
+  device:
+    samples: 10800
+    offset: 18000

@@ -532,7 +532,7 @@ def activation(results: Path = typer.Option(..., "--from"),
 
     from .activation import NeuronFit, fit_neuron, leak_points
     from .extract import L2_READS, POI1
-    from .traces import load_traces
+    from .core.traces import load_traces
 
     profile_dir = paths.existing(profile_dir, "activation profile")
     target_dir = paths.existing(target_dir, "target sweep")
@@ -580,7 +580,7 @@ def layer2(data: Path = typer.Option(..., "--data"),
     import numpy as np
 
     from .layer2 import recover
-    from .traces import ground_truth_l2, load_manifest, load_traces
+    from .core.traces import ground_truth_l2, load_manifest, load_traces
 
     data = paths.existing(data, "layer-2 campaign")
     tags = np.loadtxt(data / "tags.txt").astype(int)
@@ -624,7 +624,7 @@ def l2bias(results: Path = typer.Option(..., "--from"),
 
     from .layer2 import recover_bias
     from .sweep import craft
-    from .traces import load_traces
+    from .core.traces import load_traces
 
     data = paths.existing(data, "bias campaign")
     target = paths.existing(target, "target sweep")
@@ -662,7 +662,7 @@ def pois(config: Path = typer.Option(..., "--config", "-c"),
                                        help="samples within which two methods agree")):
     """Where SNR and TVLA each put the neurons' leak points, and whether they agree."""
     from .attack import POI_METHODS, load_campaign
-    from .poi import assign_pois
+    from .core.poi import assign_pois
 
     cfg = Config.load(paths.existing(config, "config"))
     with ui.Session("points of interest",
@@ -701,8 +701,8 @@ def joint(config: Path = typer.Option(..., "--config", "-c"),
     import numpy as np
 
     from . import joint as jt
-    from .poi import assign_pois
-    from .traces import ground_truth, ground_truth_bias, load_inputs, load_manifest, load_traces
+    from .core.poi import assign_pois
+    from .core.traces import ground_truth, ground_truth_bias, load_inputs, load_manifest, load_traces
 
     cfg = Config.load(paths.existing(config, "config"))
     biases = {int(line.split()[0]): int(line.split()[1])
@@ -718,7 +718,8 @@ def joint(config: Path = typer.Option(..., "--config", "-c"),
         traces, inputs = [], []
         for k in captures:
             folder = cfg.profiling / f"k{k}"
-            traces.append(load_traces(folder, cfg.profiling_traces, cfg.window, s.sub))
+            traces.append(load_traces(folder, cfg.profiling_traces, cfg.window,
+                                      s.sub, mmap=True))
             inputs.append(load_inputs(folder, cfg.profiling_traces, cfg.prof_column))
 
         s.stage("locating each neuron's accumulate")
@@ -949,7 +950,7 @@ def status(config: list[Path] = typer.Option([], "--config", "-c"),
            work: Path = typer.Option(None, "--work")):
     """What data exists, and what the last run of each stage said."""
     from . import runs
-    from .traces import ground_truth
+    from .core.traces import ground_truth
 
     ui.banner("pipeline status")
     if config:
@@ -989,6 +990,405 @@ def status(config: list[Path] = typer.Option([], "--config", "-c"),
                 summary = "unreadable"
         rows.append([r.name, summary])
     ui.table(["run", "result"], rows)
+
+
+
+
+# ------------------------------------------------------- setup and doctor ---
+# The six-verb surface: setup / doctor / capture / run / check / show. The
+# CW-Lite commands above predate it and are being replaced target by target.
+
+@app.command("setup")
+def setup_cmd(
+    device: str = typer.Option(None, "--device", help="capture hardware"),
+    target: str = typer.Option(None, "--target", help="what the device computes"),
+    method: str = typer.Option(None, "--method", help="attack algorithm"),
+    name: str = typer.Option(None, "--name", help="what to call this setup"),
+    data: str = typer.Option("data", "--data", help="trace root inside the package"),
+):
+    """Choose device, target and method, and make the result the active setup."""
+    from .core.methods import methods as method_registry
+    from .devices import devices as device_registry
+    from .setup import Setup, available
+    from .targets import targets as target_registry
+
+    def choose(registry, given, what):
+        if given is not None:
+            if given not in registry:
+                raise typer.BadParameter(
+                    f"unknown {what} {given!r}; available: {', '.join(registry.names())}")
+            return given
+        ui.console.print(f"\n[bold]{what}[/bold]")
+        options = registry.summaries()
+        for i, (key, summary) in enumerate(options.items(), 1):
+            ui.console.print(f"  {i}. [cyan]{key}[/cyan]  [dim]{summary}[/dim]")
+        keys = list(options)
+        pick = typer.prompt(f"select {what} [1-{len(keys)}]", default="1")
+        try:
+            return keys[int(pick) - 1] if pick.isdigit() else pick
+        except (ValueError, IndexError):
+            raise typer.BadParameter(f"not a valid {what} selection: {pick!r}")
+
+    chosen_device = choose(device_registry, device, "device")
+    chosen_target = choose(target_registry, target, "target")
+    chosen_method = choose(method_registry, method, "method")
+    chosen_name = name or typer.prompt("name for this setup", default=chosen_target)
+
+    saved = Setup(name=chosen_name, device=chosen_device, target=chosen_target,
+                  method=chosen_method, data=data)
+    saved.save(make_active=True)
+    ui.console.print()
+    ui.table(["field", "value"], [[k, v] for k, v in saved.describe()])
+    ui.console.print(f"\n[green]saved[/green] {ui.short(saved.path)} and made it active")
+    ui.console.print(f"[dim]setups: {', '.join(available())}[/dim]")
+
+
+@app.command("use")
+def use_cmd(name: str = typer.Argument(..., help="setup to activate")):
+    """Switch the active setup."""
+    from .setup import use
+    setup = use(name)
+    ui.table(["field", "value"], [[k, v] for k, v in setup.describe()])
+
+
+@app.command("doctor")
+def doctor_cmd(
+    setup_name: str = typer.Option(None, "--setup", help="setup to check"),
+    board: bool = typer.Option(True, "--board/--no-board",
+                               help="flash and run the target's known answers"),
+):
+    """Check that device, toolchain, firmware codegen and target all work."""
+    from . import doctor as checks
+    from .setup import Setup
+
+    setup = Setup.load(setup_name) if setup_name else Setup.active()
+    device, target, _ = setup.build()
+
+    ui.banner("doctor", [f"{setup.name}: {setup.device} / {setup.target}"])
+    binary = target.toolchain() if hasattr(target, 'toolchain') else 'arm-none-eabi-gcc'
+    results = [checks.toolchain(binary), checks.scope_present()]
+    if hasattr(target, "listings"):
+        from .targets.husky_mnist import HEADER, PRISTINE
+        results.append(checks.pristine_matches_live(HEADER, PRISTINE))
+
+    try:
+        target.build()
+        built, reference = target.listings()
+        results.append(checks.codegen_unchanged(built, reference))
+    except Exception as exc:                                    # noqa: BLE001
+        results.append(checks.Check("codegen", False, f"build failed: {exc}"))
+
+    if board and all(c.ok for c in results):
+        results.append(checks.known_answers(target, device, target.reference_cases()))
+    elif board:
+        results.append(checks.Check("known answers", False,
+                                    "skipped: an earlier check failed"))
+
+    ui.table(["check", "", "detail"],
+             [[c.name, ui.mark(c.ok), c.detail] for c in results])
+    ok = all(c.ok for c in results)
+    ui.console.print(f"\n{'[green]ready[/green]' if ok else '[red]not ready[/red]'}")
+    raise typer.Exit(0 if ok else 1)
+
+
+@app.command("show")
+def show_cmd(what: str = typer.Argument("status", help="status | setups | units | data")):
+    """Inspect the active setup, the available setups, units or captured data."""
+    from .core.provenance import Stamp
+    from .setup import Setup, active_name, available
+
+    if what == "setups":
+        rows = [[n + (" [green](active)[/green]" if n == active_name() else "")]
+                for n in available()]
+        ui.table(["setup"], rows or [["none yet - run `siphon setup`"]])
+        return
+
+    setup = Setup.active()
+    if what == "status":
+        ui.table(["field", "value"], [[k, v] for k, v in setup.describe()])
+        return
+    if what == "units":
+        _, target, _ = setup.build()
+        units = target.units()
+        ui.console.print(f"{len(units)} units: {units[0].label} .. {units[-1].label}")
+        ui.console.print(f"[dim]hypotheses per unit: {len(units[0].hypotheses)}[/dim]")
+        return
+    if what == "data":
+        root = setup.data_root
+        rows = []
+        for folder in sorted(p for p in root.glob("*/") if p.is_dir()):
+            stamp = Stamp.read(folder)
+            npy = folder / "traces.npy"
+            traces = (__import__("numpy").load(npy, mmap_mode="r").shape[0]
+                      if npy.exists() else len(list(folder.glob("trace_*.txt"))))
+            rows.append([folder.name, str(traces),
+                         stamp.target if stamp else "[yellow]unstamped[/yellow]",
+                         stamp.firmware if stamp else "-"])
+        ui.table(["directory", "traces", "target", "firmware"],
+                 rows or [["no data yet", "-", "-", "-"]])
+        return
+    raise typer.BadParameter(f"unknown subject {what!r}")
+
+
+@app.command("capture")
+def capture_cmd(
+    stage: str = typer.Argument(..., help="profile | attack | spread"),
+    units: str = typer.Option("0", "--units", help="e.g. 0 | 0,1,61 | :32 | all"),
+    traces: int = typer.Option(500, "--traces"),
+    values: str = typer.Option("0:127", "--values",
+                               help="profile only: flashed weights, lo:hi or a list"),
+    context: str = typer.Option("target", "--context",
+                                help="other weights: target | random | zero"),
+    context_sets: int = typer.Option(4, "--context-sets",
+                                     help="how many distinct random sets"),
+    crossed: bool = typer.Option(False, "--crossed",
+                                 help="capture every weight value under EVERY set, so "
+                                      "the set is decorrelated from the weight"),
+    seed: int = typer.Option(0, "--seed"),
+    resume: bool = typer.Option(False, "--resume",
+                                help="skip captures already on disk whose stamp "
+                                     "matches, for a campaign that was interrupted"),
+    tag: str = typer.Option("clone", "--tag",
+                            help="spread only: names the campaign directory"),
+    per_value: int = typer.Option(0, "--per-value",
+                                  help="spread only: probe this many indices per "
+                                       "distinct flashed weight, instead of --units"),
+    span: int = typer.Option(0, "--span",
+                             help="spread only: confine the covering weight set "
+                                  "to the first N indices, leaving the rest of "
+                                  "the loop as legal points for all of them"),
+    setup_name: str = typer.Option(None, "--setup"),
+):
+    """Capture traces from the device: `profile` flashes known weights, `attack` does not."""
+    from . import capture_plan
+    from .setup import Setup
+
+    setup = Setup.load(setup_name) if setup_name else Setup.active()
+    device, target, _ = setup.build()
+    chosen = _units(target, units)
+
+    if stage == "profile":
+        if len(chosen) != 1:
+            raise typer.BadParameter("profile attacks one unit at a time")
+        flashed = _values(values)
+        plan = capture_plan.profile_plan(target, chosen[0], flashed, traces,
+                                         setup.data_root, resume=resume)
+        if context != "target":
+            # The other 783 weights are not the victim's. With the inputs zeroed
+            # they multiply by zero, so they should not matter - but they are
+            # still loaded every iteration, so this is measured, not assumed.
+            import numpy as np
+            rng = np.random.default_rng(seed)
+            index = chosen[0].id[0]
+            sets = [ {i: 0 for i in range(784) if i != index} if context == "zero"
+                     else {i: int(v) for i, v in
+                           enumerate(rng.integers(-128, 128, 784)) if i != index}
+                     for _ in range(max(1, context_sets)) ]
+            if crossed:
+                # Every value under every set. Rotating one set per capture ties
+                # the set to the weight value one-to-one, which is the same
+                # confound as the layer-2 Latin square on the CW-Lite: "depends
+                # on my weight" and "depends on the set" become numerically
+                # identical. Crossing them is the only way to ask the question.
+                import copy
+                crossed_plan = []
+                for n, capture in enumerate(plan):
+                    for k, ctx in enumerate(sets):
+                        c = copy.deepcopy(capture)
+                        c.flash["weights"] = {**ctx, **capture.flash["weights"]}
+                        c.out = c.out.parent / f"{c.out.name}_s{k}"
+                        c.label += f" [set {k}]"
+                        crossed_plan.append(c)
+                plan = crossed_plan
+            else:
+                for n, capture in enumerate(plan):
+                    capture.flash["weights"] = {**sets[n % len(sets)],
+                                                **capture.flash["weights"]}
+                    capture.label += f" [{context} set {n % len(sets)}]"
+    elif stage == "attack":
+        plan = capture_plan.attack_plan(target, chosen, traces, setup.data_root)
+    elif stage == "spread":
+        # One flash, many probed indices. The weight set is ours, so it is
+        # recorded here rather than read off the device.
+        weights = capture_plan.spread_weights(len(target.units()), seed=seed,
+                                              span=span or None)
+        if per_value:
+            wanted = set(capture_plan.spread_probes(weights, per_value, seed,
+                                                    span=span or None))
+            chosen = [u for u in target.units() if u.id[0] in wanted]
+        plan = capture_plan.spread_plan(target, chosen, traces, setup.data_root,
+                                        weights, tag)
+    else:
+        raise typer.BadParameter("stage must be 'profile', 'attack' or 'spread'")
+
+    with ui.Session(f"capture {stage}",
+                    subtitle=[f"{setup.name}: {setup.device} / {setup.target}",
+                              f"{len(plan)} captures x {traces} traces"],
+                    total_stages=len(plan)) as s:
+        capture_plan.run(plan, device, target, setup.name, s.sub, resume=resume)
+        s.done(f"{sum(c.traces for c in plan)} traces into {ui.short(setup.data_root)}",
+               ok=True)
+
+
+def _units(target, selector: str):
+    """Resolve a unit selector: "all", ":32", "0,1,61", "0"."""
+    everything = target.units()
+    if selector == "all":
+        return everything
+    if selector.startswith(":"):
+        return everything[:int(selector[1:])]
+    wanted = [int(v) for v in selector.split(",") if v.strip()]
+    by_id = {u.id[0]: u for u in everything}
+    missing = [w for w in wanted if w not in by_id]
+    if missing:
+        raise typer.BadParameter(f"no such unit(s): {missing}")
+    return [by_id[w] for w in wanted]
+
+
+def _values(spec: str) -> list[int]:
+    """Flashed weight values: "0:127" or "0,1,2,-3"."""
+    if ":" in spec:
+        lo, hi = (int(v) for v in spec.split(":"))
+        return list(range(lo, hi + 1))
+    return [int(v) for v in spec.split(",") if v.strip()]
+
+
+@app.command("run")
+def run_cmd(
+    units: str = typer.Option("0", "--units", help="e.g. 0 | 0,1,61 | :32 | all"),
+    points: int = typer.Option(5, "--points", help="POIs per unit"),
+    spacing: int = typer.Option(4, "--spacing"),
+    traces: int = typer.Option(None, "--traces", help="attack traces to use"),
+    profiling_traces: int = typer.Option(None, "--profiling-traces"),
+    method_name: str = typer.Option(None, "--method", help="override the setup's method"),
+    force: bool = typer.Option(False, "--force", help="score despite a stamp mismatch"),
+    region: str = typer.Option(None, "--region",
+                               help="override the POI search span, lo:hi"),
+    pois: str = typer.Option(None, "--pois",
+                             help="force these samples as the POIs, e.g. 264,268,660"),
+    setup_name: str = typer.Option(None, "--setup"),
+):
+    """Recover the attacked weights from captured profile and attack traces."""
+    import numpy as np
+    from .core import dataset
+    from .core.methods import methods as method_registry
+    from .core.provenance import Stamp, require_match
+    from .setup import Setup
+
+    setup = Setup.load(setup_name) if setup_name else Setup.active()
+    device, target, method = setup.build()
+    if method_name:
+        method = method_registry.get(method_name)
+    method.points, method.spacing = points, spacing
+    chosen = _units(target, units)
+    truth = target.truth()["weights"]
+    region_override = (tuple(int(v) for v in region.split(":")) if region else None)
+    forced_pois = ([int(v) for v in pois.split(",")] if pois else None)
+
+    # An attack set must come from the pristine firmware we are scoring against.
+    expected = Stamp(setup=setup.name, device=device.name, target=target.name,
+                     stage="attack", firmware=target.firmware_digest(live=False),
+                     samples=device.samples, traces=0)
+
+    rows, results = [], []
+    with ui.Session("recover",
+                    subtitle=[f"{setup.name}: {method.name} ({method.section})",
+                              f"{len(chosen)} unit(s), {points} point(s) at spacing {spacing}"],
+                    total_stages=len(chosen)) as s:
+        for unit in chosen:
+            index = unit.id[0]
+            s.stage(f"w[{index}]")
+            values, prof_traces, prof_inputs = dataset.load_profile(
+                setup.data_root, index, profiling_traces)
+            attack_dir = setup.data_root / f"attack_i{index}"
+            issues = require_match(attack_dir, expected, force=force)
+            for issue in issues:
+                s.sub.detail(f"[yellow]stamp mismatch:[/yellow] {issue}")
+            atk, atk_x = dataset.load_capture(attack_dir, traces)
+
+            region = target.regions(unit)
+            if forced_pois is not None:
+                pass          # the search is skipped entirely below
+            if region_override is not None:
+                from .core.spec import Region
+                region = Region(span=region_override, period=region.period,
+                                note=f"forced {region_override}")
+            pois = (list(forced_pois) if forced_pois is not None
+                    else method.locate(prof_traces, prof_inputs, values, region))
+            s.sub.detail(f"points {pois}  from {len(values)} flashed values")
+            model = method.fit(prof_traces, prof_inputs, values, pois,
+                               value_of=target.value)
+            got = method.score(model, atk, atk_x, unit.hypotheses, target.value,
+                               unit=unit, pois=pois, truth=truth[index])
+            results.append(got)
+            if got.gated:
+                s.sub.detail(f"[yellow]{got.gated} of {got.offered} hypotheses "
+                             f"dropped for template coverage[/yellow]")
+            rows.append([unit.label, f"{got.secret:+d}", f"{got.truth:+d}",
+                         f"{got.error:+d}", f"{got.margin:.0f}", str(len(model)),
+                         f"{got.considered}/{got.offered}", str(got.traces_used)])
+
+    # `scored` matters: a rank or a win is only ever out of what was scored, and
+    # thin classes can silently remove most of the candidate set (NEXT.md 24.11).
+    ui.table(["unit", "recovered", "truth", "error", "margin", "templates",
+              "scored", "traces"], rows)
+    ok = sum(r.correct for r in results)
+    near = sum(abs(r.error) <= 2 for r in results)
+    ui.console.print(f"\n{ok}/{len(results)} exact, {near}/{len(results)} within +-2")
+    raise typer.Exit(0 if ok == len(results) else 1)
+
+
+@app.command("check")
+def check_cmd(
+    units: str = typer.Option("0", "--units"),
+    setup_name: str = typer.Option(None, "--setup"),
+):
+    """Verify captured data: does every flash match the weight its stamp claims?"""
+    import numpy as np
+    from .core import dataset
+    from .core.provenance import Stamp
+    from .setup import Setup
+    from .targets import cheader
+
+    setup = Setup.load(setup_name) if setup_name else Setup.active()
+    _, target, _ = setup.build()
+    rows = []
+
+    for unit in _units(target, units):
+        index = unit.id[0]
+        try:
+            values, sources = dataset.profile_captures(setup.data_root, index)
+        except FileNotFoundError as exc:
+            rows.append([f"profile w[{index}]", ui.mark(False), str(exc)])
+            continue
+        clean, bad = 0, []
+        for value, folder in zip(values, sources):
+            stamp = Stamp.read(folder)
+            want = target.expected_digest({"weights": {index: value}})
+            if stamp.firmware == want:
+                clean += 1
+            else:
+                bad.append(f"{folder.name} (flashed {value})")
+        rows.append([f"profile w[{index}]", ui.mark(not bad),
+                     f"{clean}/{len(values)} flashes match their stamp"
+                     + (f"; contaminated: {', '.join(bad[:4])}" if bad else "")])
+
+        attack = setup.data_root / f"attack_i{index}"
+        stamp = Stamp.read(attack)
+        if stamp is None:
+            rows.append([f"attack w[{index}]", ui.mark(False), "no attack set"])
+        else:
+            pristine_ok = stamp.firmware == target.firmware_digest(live=False)
+            rows.append([f"attack w[{index}]", ui.mark(pristine_ok),
+                         f"{stamp.traces} traces, "
+                         + ("captured pristine" if pristine_ok
+                            else f"firmware {stamp.firmware} is NOT the pristine "
+                                 f"{target.firmware_digest(live=False)}")])
+
+    ui.table(["dataset", "", "detail"], rows)
+    ok = all("[green]" in r[1] for r in rows)
+    ui.console.print(f"\n{'[green]data is consistent[/green]' if ok else '[red]problems above[/red]'}")
+    raise typer.Exit(0 if ok else 1)
 
 
 if __name__ == "__main__":

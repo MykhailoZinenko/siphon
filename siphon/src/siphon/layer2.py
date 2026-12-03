@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .templates import build, coverage, score
+from .core.templates import build, coverage, score
 
 
 @dataclass

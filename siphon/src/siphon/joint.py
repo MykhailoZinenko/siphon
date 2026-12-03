@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .templates import RIDGE
+from .core.templates import RIDGE
 
 
 def key_function(mode: str):

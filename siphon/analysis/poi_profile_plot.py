@@ -13,8 +13,8 @@ import numpy as np
 from pathlib import Path
 
 from siphon.config import Config
-from siphon.poi import assign_pois, extra_pois, leak_profile
-from siphon.traces import load_inputs, load_manifest, load_traces
+from siphon.core.poi import assign_pois, extra_pois, leak_profile
+from siphon.core.traces import load_inputs, load_manifest, load_traces
 
 OUT = Path("figures/8_poi_profile.png")
 cfg = Config.load(Path("siphon/configs/w15/column0.yaml"))

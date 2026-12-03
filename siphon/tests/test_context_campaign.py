@@ -15,8 +15,8 @@ from siphon import firmware
 from siphon.attack import profile, recover
 from siphon.campaign import CAPTURES, column_for
 from siphon.config import Config
-from siphon.leakage import hamming_int32
-from siphon.poi import assign_pois, leak_profile, tvla_profile
+from siphon.core.models import hamming_int32
+from siphon.core.poi import assign_pois, leak_profile, tvla_profile
 from siphon.progress import Reporter
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -98,7 +98,7 @@ def _hw_scores(inputs: np.ndarray, seed: int) -> dict[int, float]:
     # A two-capture campaign over weights 3 and 6, attacked with traces from 3.
     # Both hypotheses are fully covered, so a difference in score can only come
     # from the templates, never from a missing class.
-    from siphon.templates import build, score
+    from siphon.core.templates import build, score
     rng = np.random.default_rng(seed)
     profiled_v = np.concatenate([3 * inputs, 6 * inputs])
     leakage = (0.02 * profiled_v + rng.normal(0, 0.01, len(profiled_v)))[:, None]
@@ -211,7 +211,7 @@ def test_pooled_contrast_can_pick_the_confounded_sample():
 def test_truth_is_refused_while_a_capture_holds_the_header(tmp_path, monkeypatch):
     # Ground truth comes from the header a campaign overwrites, so an analysis run
     # that overlaps a capture scores against the campaign's own test weights.
-    from siphon.traces import ground_truth
+    from siphon.core.traces import ground_truth
     header = _header(tmp_path / "network_config.h", 0, TRUTH)
     monkeypatch.setattr(firmware, "LOCK", tmp_path / ".header-patched")
 

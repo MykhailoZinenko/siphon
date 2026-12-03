@@ -1,0 +1,1237 @@
+\documentclass[14pt,a4paper,oneside]{book}
+
+% Encoding and language
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}   % must precede fontenc so T1 Slovak glyphs resolve
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+
+% xcolor must be loaded with [table] before any package that pulls it in
+% without options (svg, tcolorbox), otherwise LaTeX reports an option clash.
+\usepackage[table]{xcolor}
+\usepackage{svg}
+\usepackage[most]{tcolorbox}
+\usepackage{hyperref}
+\usepackage{threeparttable}
+
+\usepackage{longtable}
+\usepackage{xurl}     
+\usepackage{geometry} 
+\usepackage{colortbl}  %
+
+% Define a custom dark box for commands/code
+\newtcolorbox{codebox}{
+    colback=black!85,      % Dark background (85% black)
+    coltext=white,         % White text
+    colframe=black!85,     % Frame color
+    boxsep=5pt,
+    arc=4pt,
+    left=6pt, right=6pt, top=6pt, bottom=6pt,
+    fontupper=\ttfamily\small % Typewriter font
+}
+
+% Typography and layout
+\usepackage{microtype} % Helps fix badness issues automatically
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{subcaption}
+\geometry{
+    a4paper,
+    left=3cm,
+    right=2.5cm,
+    top=3cm,
+    bottom=2.5cm
+}
+
+\usepackage[backend=biber,style=iso-numeric]{biblatex}
+\addbibresource{references.bib}
+
+% Font
+\usepackage{lmodern} % More modern font than Computer Modern
+
+% Header and footer
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\headheight}{15pt}
+
+% Formatting tools
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{graphicx}
+\usepackage{amsmath, amsfonts, amssymb}
+\usepackage{url, hyperref}
+\usepackage{enumitem}
+\usepackage{multicol}
+\usepackage{pdfpages}
+
+
+% Spacing
+\onehalfspacing
+
+% Chapter formatting
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries}{}{20pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{-20pt}{30pt}
+
+\titleformat{name=\chapter,numberless}[block]
+  {\normalfont\huge\bfseries\centering}{}{0pt}{\Huge}
+
+% Section and subsection formatting
+\titleformat{\section}
+  {\normalfont\Large\bfseries}{\thesection}{1em}{}
+\titlespacing*{\section}{0pt}{3ex plus 1ex minus .2ex}{2ex plus .2ex}
+
+\titleformat{\subsection}
+  {\normalfont\large\bfseries}{\thesubsection}{1em}{}
+\titlespacing*{\subsection}{0pt}{2.5ex plus 1ex minus .2ex}{1.5ex plus .2ex}
+
+% Table of contents config
+\renewcommand{\cftchappresnum}{}
+\renewcommand{\cftchapaftersnum}{}
+
+% Fix paragraph spacing to avoid underfull hbox
+\setlength{\parskip}{0.5em} % adds space between paragraphs
+\setlength{\parindent}{1.5em} % indent first line
+
+% Better justification handling
+% expansion only works under pdfTeX; XeTeX (used by Tectonic) rejects it
+\microtypesetup{protrusion=true}
+\ifdefined\pdfmatch \microtypesetup{expansion=true}\fi
+
+% If needed in Scientific Part:
+\usepackage{caption} % for better control of captions
+\usepackage{float} % for precise figure placement
+
+% Title page variables - CUSTOMIZE THESE
+\newcommand{\thesistitle}{Correlation Power Analysis of Neural Network Weight Parameters}
+\newcommand{\authorname}{Mykhailo Zinenko}
+\newcommand{\authortitles}{} % or other titles
+\newcommand{\authoremail}{email@stuba.sk}
+\newcommand{\studyprogram}{Informatics}
+\newcommand{\studyfield}{Computer Science}
+\newcommand{\workplace}{Institute of Computer Engineering and Applied Informatics, FIIT, STU}
+\newcommand{\universityName}{Slovak University of Technology in Bratislava}
+\newcommand{\facultName}{Faculty of Informatics and Information Technologies}
+\newcommand{\city}{Bratislava}
+\newcommand{\supervisor}{Xiaolu Hou}  % add academic title if required by AIS
+% \let (not \newcommand) so the \ifx...\empty guards below actually fire.
+% If there is a second supervisor: \renewcommand{\additionalsupervisor}{Name}
+\let\additionalsupervisor\empty
+\newcommand{\submissiondate}{[Month Year]}
+\newcommand{\evidencenumber}{[Evidence Number]}
+\renewcommand{\bibname}{References} 
+
+
+% (Chapter)
+\titleformat{\chapter}
+  {\normalfont\Huge\bfseries\raggedright} % size and style
+  {\thechapter\quad}                      % Chapter number (e.g., "1")
+  {0pt}                                   % Distance between number and heading
+  {}                                      % Additional formatting before the heading
+
+%  (Section)
+\titleformat{\section}
+  {\normalfont\LARGE\bfseries\raggedright}
+  {\thesection\quad}
+  {0pt}
+  {}
+
+%  (Subsection)
+\titleformat{\subsection}
+  {\normalfont\Large\bfseries\raggedright}
+  {\thesubsection\quad}
+  {0pt}
+  {}
+
+
+
+
+  
+\begin{document}
+
+% Title page
+\begin{titlepage}
+    \centering
+    
+    {\Large \universityName}\\[0.5cm]
+    {\Large \facultName}\\[1cm]
+    
+    {\large \evidencenumber}\\[2cm]
+    
+    {\large \authorname}\\[0.5cm]
+    
+    {\LARGE \textbf{\thesistitle}}\\[1cm]
+    
+    {\large Bachelor's Thesis}\\[10cm]
+    
+    \vfill
+    
+    \begin{flushleft}
+    \begin{tabular}{ll}
+    Supervisor: & \supervisor \\
+    \ifx\additionalsupervisor\empty\else
+    Additional supervisor: & \additionalsupervisor \\
+    \fi
+    \end{tabular}
+    \end{flushleft}
+    
+    
+    \vspace{2cm}
+    \hfill {\large \submissiondate}
+    
+    \vfill
+    
+\end{titlepage}
+\newpage
+
+%\centering
+\begin{center}
+    
+
+\vspace*{1cm}
+{\Large \universityName}\\[0.5cm]
+{\Large \facultName}\\[1cm]
+
+{\large \evidencenumber}\\[2cm]
+
+{\large \authorname}\\[0.5cm]
+
+{\LARGE \textbf{\thesistitle}}\\[1cm]
+
+{\large Bachelor's Thesis}\\[1cm]
+\end{center}
+\vfill
+
+\begin{flushleft}
+\begin{tabular}{ll}
+Study programme: & \studyprogram \\
+Study field: & \studyfield \\
+Workplace: & \workplace \\
+Supervisor: & \supervisor \\
+\ifx\additionalsupervisor\empty\else
+Additional supervisor: & \additionalsupervisor \\
+\fi
+\end{tabular}
+\end{flushleft}
+
+\vfill
+
+    
+\vspace{2cm}
+\hfill {\large \submissiondate}
+
+\newpage
+
+% Assignment page (to be replaced with official assignment)
+\newpage
+\thispagestyle{empty}
+\begin{center}
+    \vspace*{3cm}
+    {\Large \textbf{ASSIGNMENT}}\\[2cm]
+    
+    {\large Insert the official thesis assignment from the university system here!}\\[1cm]
+    Go to AIS -> Portál študenta -> Záverečná práca -> Zobraziť zadanie -> Download PDF
+    
+\end{center}
+
+% Empty page after assignment
+\newpage
+
+% Declaration page
+\newpage
+\thispagestyle{empty}
+\vspace*{15cm}
+
+
+I declare that I have prepared this work independently, based on consultations with supervisor and using the referenced literature and materials. I commit to indicating any use of artificial intelligence tools.
+
+\vspace{3cm}
+
+In \city, \rule{3cm}{0.4pt} \hfill \rule{4cm}{0.4pt}\\
+\phantom{In \city, }date \hfill signature\\[0.5cm]
+\hfill \authorname
+
+% Empty page after declaration
+\newpage
+
+% Acknowledgments (optional)
+\newpage
+\thispagestyle{empty}
+\vspace*{15cm}
+\section*{Acknowledgments}
+
+[Optional acknowledgments text here - thank your supervisor, family, colleagues, or anyone who helped with your work]
+
+% Empty page after acknowledgments
+\newpage
+
+% English annotation
+\newpage
+\thispagestyle{empty}
+
+\begin{flushleft}
+{\large \textbf{Annotation}}\\[0.25cm]
+
+\universityName\\
+\facultName\\[0.5cm]
+
+Degree course: \studyprogram\\
+Author: \authorname\\
+Bachelor's Thesis: \thesistitle\\
+Supervisor: \supervisor\\
+\submissiondate\\[1cm]
+\end{flushleft}
+
+Quantized neural networks deployed on microcontrollers hold their weights in
+plain memory, and the arithmetic that uses them consumes power in proportion to
+the values involved. This thesis asks whether a template attack, the profiled
+side-channel technique of textbook section 4.3.2.3, can recover enough of such a
+network to reconstruct a working model. Two targets are attacked: a 10--6--1
+quantized network on a ChipWhisperer-Lite with an STM32F303, and one neuron of
+the first fully connected layer of an MNIST classifier, with 784 signed 8-bit
+weights, on a ChipWhisperer-Husky with an onboard SAM4S. Templates are built on
+the value held in the accumulator rather than on a leakage model, with the
+profiling offset treated as part of the hypothesis. On the smaller network all
+sixty first-layer weights and all six second-layer weights are recovered, and
+the reconstructed model reproduces the original classification on 99.98\% of
+random inputs. On the MNIST neuron individual weights are recovered exactly and
+770 of 784 are estimated, with the limits of the method measured rather than
+assumed.
+
+\newpage
+
+% Slovak annotation (if applicable)
+\newpage
+\thispagestyle{empty}
+
+\begin{flushleft}
+{\large \textbf{Anotácia}}\\[0.25cm]
+
+\universityName\\
+\facultName\\[0.5cm]
+
+
+Study programme: \studyprogram\\
+Author: \authorname\\
+Bachelor's thesis: \thesistitle\\
+Supervisor: \supervisor\\
+\ifx\additionalsupervisor\empty\else
+Additional supervisor: \additionalsupervisor\\
+\fi
+\submissiondate\\[1cm]
+\end{flushleft}
+
+Kvantizované neurónové siete nasadené na mikrokontroléroch uchovávajú svoje
+váhy v bežnej pamäti a aritmetika, ktorá ich používa, spotrebúva energiu úmerne
+spracúvaným hodnotám. Táto práca skúma, či šablónový útok, profilovaná metóda
+bočných kanálov podľa kapitoly 4.3.2.3, dokáže získať dosť informácií na
+rekonštrukciu funkčného modelu. Útočíme na dva ciele: sieť 10--6--1 na
+ChipWhisperer-Lite s STM32F303 a jeden neurón prvej plne prepojenej vrstvy
+klasifikátora MNIST so 784 osemBitovými váhami so znamienkom na
+ChipWhisperer-Husky s čipom SAM4S. Šablóny staviame na hodnote v akumulátore,
+nie na modeli úniku, pričom posun pri profilovaní je súčasťou hypotézy. Na
+menšej sieti získavame všetkých šesťdesiat váh prvej vrstvy a všetkých šesť váh
+druhej vrstvy; rekonštruovaný model reprodukuje pôvodnú klasifikáciu na 99,98\%
+náhodných vstupov. Na neuróne MNIST získavame jednotlivé váhy presne a
+odhadujeme 770 zo 784, pričom hranice metódy sú odmerané, nie predpokladané.
+
+\newpage
+
+% Table of contents
+\newpage
+\pagenumbering{roman}
+\setcounter{page}{11} % Adjust based on your front matter pages
+\tableofcontents
+
+% Optional lists (comment if unneeded)
+ \newpage
+ \pagestyle{plain}
+ \listoffigures
+    
+ \newpage
+ \listoftables
+
+ \newpage
+\chapter*{List of Abbreviations Used}
+
+\begin{description}
+  \item[ADC] Analog-to-Digital Converter
+  \item[CPA] Correlation Power Analysis
+  \item[DPA] Differential Power Analysis
+  \item[FIIT] Faculty of Informatics and Information Technologies
+  \item[MAC] Multiply-Accumulate
+  \item[MNIST] Modified National Institute of Standards and Technology database
+  \item[POI] Point of Interest
+  \item[RAM] Random Access Memory
+  \item[ReLU] Rectified Linear Unit
+  \item[SNR] Signal-to-Noise Ratio
+  \item[STU] Slovak University of Technology
+  \item[TVLA] Test Vector Leakage Assessment
+\end{description}
+
+\newpage
+
+ 
+% Main content starts here
+\newpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% Technical Abstract (1 point)
+\chapter*{Technical~Abstract}
+\addcontentsline{toc}{chapter}{Technical Abstract}
+% Technical abstract is a concise summary of the work, typically around 250 words.
+% It can be either structured (e.g., including sections such as purpose, methods, 
+% results, and conclusion) or unstructured. The goal is for the student to learn 
+% how to create a concise technical summary of their work.
+% Maximum: 0,5 page
+
+This work evaluates template-based differential power analysis as a model
+extraction technique against quantized neural networks running on 32-bit
+microcontrollers. Two platforms are used: a 10--6--1 network on an STM32F303,
+whose weights are quantized to 4 bits, with values in $[-7,7]$ held in int8
+storage, 3-bit activations and an int32 accumulator; and neuron 0 of the
+784-input first fully connected layer of an int8 MNIST classifier on a SAM4S,
+whose weights use the full signed 8-bit range. Both are measured with
+ChipWhisperer acquisition hardware. The first target is additionally re-flashed
+with signed 8-bit weights, so that the effect of weight precision is measured on
+one unchanged platform.
+
+The attack targets the int32 accumulator. On both platforms the compiler emits a
+fused multiply-accumulate (\texttt{smlabb}), so the product $w\cdot x$ never
+exists as an addressable value and no leak point corresponds to it; the
+accumulator is therefore the only usable intermediate. Templates are built as
+one multivariate Gaussian per value of that intermediate, with no leakage model,
+and points of interest are located by signal-to-noise ratio over the known
+intermediate rather than by a hypothetical model. Where the accumulator carries
+an unknown constant offset, the offset is swept during profiling and the
+hypothesis becomes the pair (weight, offset), which recovers both.
+
+On the 10--6--1 network all 60 first-layer weights and all 6 second-layer
+weights are recovered, together with the first-layer biases, and the
+reconstructed model matches the original decision on 99.98\% of 50\,000 random
+int8 inputs. Re-flashing the same network with signed 8-bit weights raises the
+candidate set from 15 to 256 per weight; recovery is then 6 of 6 with the
+target's parameters in place and 5 of 6 from an attacker-controlled device. On the MNIST neuron individual weights are recovered exactly and
+bootstrap-stable from 50 attack traces, and 770 of 784 weights are estimated.
+The conditions under which profiling transfers between devices are measured and
+reported.
+
+% Lay Summary (1 point)
+\chapter*{Lay~Summary}
+\addcontentsline{toc}{chapter}{Lay Summary}
+% A lay summary is a brief explanation of a research paper written in simple, 
+% non-technical language. Its purpose is to show student's fluency in communicative 
+% skills to a general audience in a concise manner. Lay summary should have up to 
+% 250 words and is unstructured.
+% Maximum: 0,5 page
+
+Trained neural networks are valuable. A company that builds one for a product,
+such as a camera that recognises faces or a sensor that detects faults, has
+spent money on data and training, and the trained network is often the most
+valuable part of the device.
+
+When such a network runs on a small chip inside a product, the chip uses a tiny
+amount of electrical power for every calculation, and the amount depends on the
+numbers being calculated. By measuring that power consumption with an
+oscilloscope while the chip works, an attacker who owns one copy of the product
+can try to read the numbers out. This is a physical attack: it does not break
+any encryption and it leaves no trace in software.
+
+This thesis measures how far that attack goes. I built the measurement setup and
+the analysis software, attacked two real networks running on two different
+microcontrollers, and recovered their internal numbers from power measurements
+alone. For the smaller network the recovered copy behaves almost identically to
+the original, agreeing with it on 99.98\% of test inputs, which means the model
+was effectively stolen. For one neuron of a larger handwriting-recognition
+network I recover individual values exactly and most of the rest approximately.
+
+The result matters for anyone shipping a trained model inside a physical device.
+The protection that matters is not only keeping the file secret, because the
+chip reveals the numbers while it uses them.
+
+% Introduction (2 points)
+\chapter{Introduction}
+% Students should outline the problem domain, highlighting its current challenges 
+% and guiding principles, and discuss the interdisciplinary aspects involved.
+% Maximum: 0,5 page
+
+
+Neural networks are increasingly deployed on microcontrollers, where inference
+runs locally on quantized integer weights. The trained parameters represent the
+main development cost and are frequently the product's principal intellectual
+property. Protecting them is usually treated as a software and storage problem,
+addressed with readout protection and encrypted firmware images.
+
+Physical side channels bypass that framing. While the processor computes, its
+power consumption depends on the data it manipulates, so an attacker holding one
+unit of a product can observe the weights as they are used, without extracting
+any file. The question this thesis addresses is quantitative: how much of a
+quantized network can be recovered this way, how many measurements it requires,
+and what the attacker must be able to do to the device beforehand.
+
+The work spans three areas. It requires embedded development, since the target
+firmware must be built, flashed and timed; signal processing and applied
+statistics, since the recovery is a classification problem over noisy
+measurements; and machine learning, since the quality of the result is judged by
+whether the reconstructed network behaves like the original rather than by how
+many parameters match.
+
+The remainder of the thesis defines the problem and reviews existing work,
+describes the attack and the software built to carry it out, reports the
+measured results on both targets, and assesses reproducibility, sustainability
+and the conditions under which the attack applies.
+
+\chapter{Problem Statement and Solution } % (35 points total)
+
+% Problem Statement (3 points)
+\section{Problem~Statement}
+% Students should demonstrate problem understanding in all its complexity and 
+% outline it in a simple and concise manner. To this end, students should select 
+% and apply modern computational analytical tools and techniques.
+% Maximum: ½ page
+
+The problem is to recover the parameters of a quantized neural network from
+power measurements of the device that executes it, and to determine whether the
+recovered parameters are sufficient to reproduce the network's behaviour.
+
+A quantized fully connected layer computes, for each output neuron, an integer
+dot product $\mathrm{acc} = \sum_i w_i x_i$ in a 32-bit accumulator, adds a
+bias, rescales the result and clamps it. The weights $w_i$ are the secret. The
+inputs $x_i$ are chosen by the attacker, and the power consumed while the
+accumulator is updated depends on the value it holds.
+
+Recovery is a classification problem. For each weight the attacker must decide
+between 15 candidates in the 4-bit case and 256 in the signed 8-bit case, from
+measurements whose useful component is small relative to noise. The approach
+used here is the template attack: a profiling phase builds a statistical model
+of the leakage for each possible value of a chosen intermediate quantity, and
+an attack phase scores every candidate weight by likelihood under that model.
+
+Three properties of the implementation determine what is possible. The compiler
+fuses multiplication and accumulation into one instruction, so the individual
+product is never a stored value. The accumulator holds the sum of all products
+so far, so the quantity that leaks contains contributions the attacker does not
+know. The rescaling step after the layer uses a data-dependent branch, which
+leaks strongly but carries only one bit. The attack must therefore be built
+around the accumulator and around what can be arranged to be in it.
+
+% Technical Literature Review (5 points)
+\section{Technical~Literature~Review}
+% Has this problem been tackled by other people / in other domains? Select and 
+% evaluate technical literature and summarize most appropriate solutions, compare 
+% their strengths and limitations.
+% Range: 1-1½ pages
+
+
+Four families of side-channel technique are relevant, corresponding to
+section 4.3 of the reference text on hardware security, and all four were
+implemented on the first target so that their behaviour could be compared on
+identical measurements.
+
+Non-profiled differential power analysis correlates a hypothesis-dependent
+leakage model against the traces. Applied to a linear layer it degenerates: with
+the identity model the predicted leakage for every candidate weight is a scalar
+multiple of the same vector, and Pearson correlation is scale invariant, so all
+candidates receive identical scores. A Hamming-weight model avoids that
+degeneracy but introduces another, since the Hamming weight of a positive value
+is unchanged by doubling, making candidates that differ by a factor of two
+indistinguishable when inputs are positive.
+
+Profiled differential power analysis improves the leakage model using traces
+with known parameters, and succeeds on the smaller target, but it inherits the
+dependence on a model being correct.
+
+The stochastic approach estimates the leakage as a linear function of the bits
+of the intermediate value. On this hardware the measured leakage is poorly
+described that way, with a coefficient of determination of 0.11 against 0.31 for
+a model based on magnitude, so the method fails for reasons that are a property
+of the device rather than of the implementation.
+
+Template attacks make no assumption about the shape of the leakage. One
+distribution is estimated per value of the intermediate, and candidates are
+scored by likelihood. This is the most data-hungry option during profiling and
+the only one that works reliably here, which is why the remainder of the thesis
+uses it.
+
+Published work on extracting neural network parameters by side channel
+concentrates on floating-point implementations and on recovering architecture
+rather than weights. The gap addressed here is the quantized integer case, where
+the leaking quantity is an accumulator shared by many weights, and the criterion
+is behavioural equivalence of the recovered model rather than parameter
+accuracy.
+
+% Solution Overview (7 points)
+\section{Solution~Overview}
+% Concisely explain problem solution. Students should be able to justify their 
+% choice of techniques used to address the problem at hand, recognizing their 
+% limitation and interdisciplinary reach.
+% Range: 2-3 pages
+
+The attack is organised around a single relation. At every leak point used in
+this work the quantity in the accumulator has the form
+\[ v = w \cdot x + r, \]
+where $w$ is the secret weight, $x$ is an input chosen by the attacker and $r$ is
+constant with respect to $x$. On the 10--6--1 network $r$ is the neuron's bias;
+on the MNIST neuron it is the partial sum of the other products. Targets differ
+in where these points occur in time and in how large $r$ is. Methods differ only
+in whether $r$ is treated as known, as a nuisance parameter, or as part of the
+hypothesis.
+
+Profiling uses a campaign: the attacked weight is set to each candidate value in
+turn, and traces are captured for each. Templates are then one Gaussian per
+value of $v$, estimated at a small number of points of interest. Those points
+are located by signal-to-noise ratio computed over the known value of $v$,
+grouping by magnitude within each sign, which rewards samples graded in
+magnitude and penalises samples that respond to anything else.
+
+The attack phase measures the unmodified device while varying one input, and
+scores every candidate weight by the summed log-likelihood of the attack traces
+under the templates, which is the maximum-likelihood rule of equation 4.33. Where
+$r$ is unknown, the profiling device sweeps it and the hypothesis becomes the
+pair $(w, r)$, so the offset is recovered alongside the weight.
+
+Three design choices follow from measurement rather than from theory. The
+attacker's inputs are drawn from a small set of magnitude-graded values rather
+than uniformly, so that each template class receives enough traces to estimate
+its distribution. The campaign includes the value zero, without which a zero
+weight receives no template and cannot be recovered at any trace count. A single
+pooled within-class variance is used instead of per-class variances, so that
+candidates requiring few, well-populated classes gain no systematic advantage
+over candidates requiring many sparse ones.
+
+Recovery quality is judged by running the reconstructed network against the
+original on random inputs and comparing decisions, rather than by counting
+exactly matching parameters.
+
+[Justify your choice of solution methods, tools, frameworks, algorithms, etc. Explain why these particular techniques are appropriate for your problem and how they compare to alternatives]
+
+
+[Recognize and discuss limitations of your chosen techniques. Describe interdisciplinary aspects of your work and connections to other fields]
+
+% Risk Assessment (2 points)
+\section{Risk~Assessment}
+% Students should recognize risks attached to how they implement their solutions 
+% and offer mitigation strategies.
+% Maximum: up to 1 page
+
+\textbf{Measurement validity.} The principal technical risk is reporting a
+result that is an artefact of the measurement rather than a property of the
+device. Mitigation is structural: provenance records attached to every capture,
+refusal to score traces whose recorded state disagrees with the analysis
+configuration, and bootstrap resampling of the profiling set, which reveals
+unstable answers without requiring ground truth.
+
+\textbf{Single-device profiling.} Profiling and attack were performed on one
+physical board. Template attacks are known to degrade across devices, so the
+reported recovery rates are upper bounds. A cross-device evaluation needs a
+second identical board and is the natural extension of this work.
+
+\textbf{Hardware dependence and availability.} The experiments require specific
+acquisition hardware and a specific target. Loss of access, or a hardware fault,
+stops measurement entirely. Mitigation is that every campaign is scripted with
+its parameters recorded, so a capture can be reproduced rather than
+reconstructed from memory, and the analysis runs from stored traces without the
+device.
+
+\textbf{Data volume.} A single campaign produces tens of gigabytes. Trace
+directories are excluded from version control, so the raw measurements are not
+archived and experiments are reproduced by re-capture. Code, firmware,
+parameters, per-run records and notes are versioned.
+
+\textbf{Toolchain drift.} The attack assumes a specific instruction sequence in
+the compiled inner loop. A compiler upgrade can change it. The generated code is
+compared against a stored reference disassembly as part of the pre-measurement
+check, so drift is detected before it corrupts a campaign.
+
+\textbf{Scope.} The time available does not permit extracting a complete MNIST
+network, which has 109\,184 weights across three layers, of which one neuron is
+attacked here. The scope is stated explicitly and the per-weight cost is
+measured, so the extrapolation is quantified rather than claimed.
+
+% Experimental Reproducibility and Integration (10 points)
+\section{Experimental~Reproducibility~and~Integration}
+% The solution engineering phase should be conducted with reproducibility and 
+% systems integration in mind and students should describe how they tackled this 
+% aspect in detail.
+% Range: 3 pages
+
+A side-channel measurement is reproducible only if the state the traces were
+captured under is recorded and can be compared against the state they are later
+analysed in. That state is the capture hardware, the firmware parameters on the
+target at the moment of capture, the compiler that produced the firmware, and
+the acquisition settings. The work described here is built around recording all
+four and checking them automatically.
+
+\subsection*{Tool structure}
+
+All experiments run through a single command-line tool written for this thesis,
+\texttt{siphon}, consisting of 43 Python modules. It separates the two things
+that vary between experiments, the measurement hardware and the attacked
+computation, from the analysis that is common to both:
+
+\begin{itemize}
+  \item \texttt{core/} contains trace loading, selection of points of interest,
+        template construction, leakage models and provenance recording.
+  \item \texttt{devices/} contains the capture hardware: a ChipWhisperer-Lite
+        driving an STM32F303 target, and a ChipWhisperer-Husky with its onboard
+        SAM4S.
+  \item \texttt{targets/} contains the attacked computation: the 10--6--1
+        quantized network and the 784-input MNIST neuron, each with its own
+        firmware build, parameter file and probe protocol.
+\end{itemize}
+
+The analysis layer is independent of the other two by construction. A test
+parses every module in \texttt{core/} and fails if it imports from
+\texttt{devices/} or \texttt{targets/}, or references the acquisition library.
+This makes the portability of the method measurable: supporting a second board
+and a second network required new modules in \texttt{devices/} and
+\texttt{targets/} and no modification of \texttt{core/}.
+
+Each implementation registers itself under a name, so an experiment is specified
+as data rather than code. A setup names a device, a target and an attack method;
+\texttt{siphon setup} records one and makes it active, and the remaining
+commands read it. Moving between targets is a configuration change.
+
+\subsection*{Instrument verification}
+
+\texttt{siphon doctor} verifies the measurement chain before any capture. It
+confirms that the cross-compiler is installed and can resolve its standard
+library headers, that the attached acquisition device matches the expected
+serial number and resolution, and that the committed copy of the firmware
+parameters agrees with the live one.
+
+It then rebuilds the firmware and compares the compiled multiply-accumulate loop
+against a stored reference disassembly. The attack model assumes one fused
+multiply-accumulate instruction per loop iteration, which fixes the number of
+leak points and their spacing in time. A compiler that unrolled or vectorised
+the loop would invalidate that model, so the generated code is compared rather
+than assumed, and the comparison is repeated whenever the toolchain changes.
+
+Finally it flashes the target and checks four input-output pairs published with
+the reference implementation. This confirms both that the firmware computes what
+it should and that it is executing at all, since programming the SAM4S can
+succeed and verify while leaving the device in its ROM bootloader. The device
+layer therefore verifies that the target responds after each flash and repeats
+the power cycle if it does not.
+
+\subsection*{Provenance}
+
+Each directory of captured traces contains a record written at capture time
+giving the device, the target, a hash of the firmware parameter file as flashed,
+the toolchain version, the host, the sample count and the trace count. Analysis
+compares that record against the active setup and refuses to score traces whose
+record disagrees, unless the discrepancy is declared explicitly on the command
+line. Cross-model experiments, where profiling and attack deliberately use
+different parameters, are expressed as that explicit declaration.
+
+Ground truth for scoring is read from a committed copy of the parameters rather
+than from the live file, because a profiling campaign patches the live file
+while it runs. A lock file marks the parameter file for the duration of a
+campaign, and reading the live parameters while the lock is held raises an
+error. Tests that write to the real parameter file are marked and are skipped
+automatically while a capture is in progress.
+
+Campaigns are auditable after the fact. For a given assignment of parameters the
+target recomputes, on a scratch copy, the hash its parameter file should have
+had, so \texttt{siphon check} confirms that each capture flashed the value its
+record claims. On the campaigns reported here it verified 128 of 128 flashes.
+
+\subsection*{Test suite}
+
+The suite contains 69 tests in 9 files, with a further 9 that require exclusive
+access to the firmware and are skipped while hardware is busy. They cover the
+properties whose violation produces a plausible but incorrect result rather than
+an error:
+
+\begin{itemize}
+  \item The parameter patcher writes a value, reads it back for confirmation,
+        and restores the file byte for byte, including when the enclosing
+        operation raises. Parsing is line-based and every write is verified.
+  \item A profiling campaign covers every value a hypothesis can require,
+        including zero. Templates are indexed by the value at the leak point, so
+        a weight whose value never appears during profiling receives no template
+        and cannot be recovered at any trace count. The MNIST neuron used here
+        contains 16 zero weights.
+  \item The streaming computation of per-class statistics agrees with the
+        direct pooled computation to within floating-point rounding. The
+        streaming form is required because the pooled form holds several copies
+        of a campaign in memory, approximately 8\,GB at 128 captures.
+  \item Points of interest fall inside the region of the computation under
+        attack. The activation reads following a layer leak more strongly than
+        the accumulations within it, so an unconstrained search selects samples
+        belonging to the wrong unit.
+\end{itemize}
+
+\subsection*{Records and limitations}
+
+Each analysis run writes a record containing a snapshot of its configuration, a
+log and the recovered values; 115 such records exist. Thirty-one notes files
+document the individual experiments and their outcomes.
+
+Two limitations affect reproducibility directly. Profiling and attack were
+performed on the same physical board, and template attacks are known to lose
+accuracy when profiling and attack devices differ, so the recovery rates
+reported here are upper bounds for a cross-device attacker. Raw traces are not
+archived: a full campaign is tens of gigabytes, and the capture directories are
+excluded from version control. Experiments are therefore reproduced by
+re-capture rather than by re-analysis of the original traces. The firmware
+source, the reference disassembly, the committed parameters, the analysis tool,
+the test suite and the per-run records are all under version control, and
+campaigns are scripted with their parameters recorded, so a re-capture is
+specified exactly; it is nevertheless an independent measurement rather than the
+same one.
+
+\subsection*{Reproduction procedure}
+
+With a ChipWhisperer-Husky, an Arm bare-metal toolchain and the Python
+environment described in the repository, the procedure is \texttt{siphon setup}
+to select device, target and method, \texttt{siphon doctor} to verify the chain,
+\texttt{siphon capture} for the profiling and attack phases, \texttt{siphon run}
+for recovery, and \texttt{siphon check} to audit the captured data. Only the
+capture commands access hardware; all analysis reads from disk, so parameters
+such as the number of points of interest or the number of attack traces are
+varied without repeating a measurement. Capture cost on this hardware is about
+20 seconds per flash including its power cycle and about 23 milliseconds per
+trace, giving roughly 45 minutes for a 128-flash campaign of 250 traces each.
+
+
+
+% Sustainability and Environmental Impact (5 points)
+\section{Sustainability and Environmental Impact}
+% Students should describe how would they implement measures ensuring sustainability 
+% of their product or service during lifecycle.
+% Range: 1-2 pages
+
+The measurement setup is modest in resource terms. Acquisition uses a single
+USB-powered ChipWhisperer device and one microcontroller target, with a combined
+power draw of a few watts, and the analysis runs on one laptop. The dominant
+energy cost of the project is capture time: a profiling campaign occupies the
+equipment for roughly 45 minutes, and the measured capture economics, about 20
+seconds per firmware flash and 23 milliseconds per trace, make it possible to
+size an experiment before running it rather than over-collecting.
+
+Several decisions reduce repeated measurement. Analysis is separated from
+capture, so parameters such as the number of points of interest and the number
+of attack traces are varied on stored traces without returning to the hardware.
+Trace counts are measured rather than assumed, and the reported results identify
+the smallest number sufficient for recovery, 50 attack traces in the MNIST case,
+rather than the largest collected. On the 10--6--1 network one profiling
+campaign serves every input of a layer, which avoids running one campaign per
+weight; on the MNIST neuron the reuse is bounded by the interval over which the
+accumulator value remains observable, and that bound is measured rather than
+assumed.
+
+Hardware longevity is a practical concern because each campaign reflashes the
+target, and flash memory has a finite erase cycle count. Campaigns are therefore
+planned to the minimum number of flashes that satisfies template coverage.
+
+In environmental terms the wider relevance of the work is defensive. Devices
+whose models can be extracted physically may need to be replaced or redesigned,
+and understanding the cost of the attack allows protection to be applied where
+it is warranted rather than uniformly, which avoids over-provisioning hardware
+countermeasures across an entire product line.
+
+% Employability (2 points)
+\section{Employability}
+% Students should be able to reason why knowledge and skills that they have learned 
+% during bachelor work will help them to secure better position on job market.
+% Maximum: ½ page
+
+The project develops skills that map directly onto embedded security and
+applied cryptography roles: operating side-channel acquisition hardware,
+building and instrumenting bare-metal firmware for ARM Cortex-M targets, reading
+compiler output at the instruction level, and implementing profiled attacks from
+their description in the literature.
+
+Equally transferable is the experimental discipline the work required. Designing
+measurements whose failure modes are detectable, recording provenance so that
+results can be attributed to a known state, and validating a positive result by
+resampling before reporting it are the same practices demanded in any
+measurement-driven engineering role.
+
+The software component is a maintained tool with a layered architecture, a test
+suite and a command-line interface, which is ordinary professional software
+engineering applied to a research problem.
+
+% Teamwork, Diversity and Inclusion (2 points)
+\section{Teamwork, Diversity and Inclusion}
+% When domain experts from multiple fields of study are involved in a project, 
+% student should implement processes and describe techniques for sharing tasks 
+% and (understanding) knowledge between different parties. Problems and mitigating 
+% strategies should be described to ensure that the project is finished within the 
+% given time schedule. This part should also involve consideration on diversity 
+% and inclusion matters.
+% Range: 1/2-1 page
+
+[Describe processes for interdisciplinary collaboration:
+- Knowledge sharing techniques between different expertise areas
+- Task distribution and coordination methods
+- Communication strategies across disciplines
+- Problem identification and mitigation approaches
+- Time management and scheduling considerations
+- Diversity and inclusion practices implemented
+- Lessons learned about collaborative work]
+
+% Conclusions (5 points)
+\chapter{Conclusions}
+% Students should summarize key aspects of their work, considering engineering 
+% and societal impact.
+% Range: 2 pages
+
+This thesis set out to determine whether a template attack can recover enough
+of a quantized neural network to reconstruct a working model, and at what cost
+in assumptions about the attacker.
+
+On the 10--6--1 network the answer is yes. All 60 first-layer weights and all 6
+second-layer weights are recovered, the first-layer biases are recovered
+together with the weights when the hypothesis is the pair (weight, bias), and
+the reconstructed model reproduces the original decision on 99.98\% of 50\,000
+random inputs. That figure carries a caveat established by measurement: the
+network is close to degenerate, with 91\% of its activations saturated, so the
+agreement overstates what would be obtained on a network that uses its hidden
+layer throughout its range.
+
+Signed 8-bit weights, which increase the candidate set from 15 to 256 per
+weight, are recovered 6 of 6 with the target's own parameters present during
+profiling and 5 of 6 from an attacker-controlled device. The number of points of
+interest determines this outcome: one point recovers 2 of 6 and five points
+recover 6 of 6.
+
+On the MNIST neuron individual weights are recovered exactly, ranked first among
+255 candidates and stable across bootstrap resamples of the profiling set, from
+50 attack traces and a single point of interest. Across the full 784-weight
+neuron, 770 weights are estimated and the reconstructed neuron reproduces the
+original output on 89\% of uniform random inputs. The conditions limiting the
+remainder are measured: the accumulator value leaks for a bounded interval after
+the weight enters it, and profiling transfers between weights only within that
+interval.
+
+The practical conclusion is that the secrecy of a quantized model on a
+microcontroller depends on physical access rather than on storage protection,
+and that the measurement cost of extraction is low enough to be worth defending
+against.
+
+% Resume (ONLY IF YOU choose English thesis)
+\phantomsection
+\chapter*{Resume}
+\addcontentsline{toc}{chapter}{Resume}
+\vspace{2em}
+Každá práca odovzdaná v anglickom jazyku musí obsahovať resumé v slovenskom jazyku v rozsahu spravidla 10 percent rozsahu záverečnej práce. Resumé je v práci uvedené ako posledná časť dokumentu.
+
+
+
+
+% Bibliography part
+\phantomsection
+\printbibliography[title={References}, keyword=primary]
+\addcontentsline{toc}{chapter}{References}
+
+
+
+\newpage
+
+
+
+% Scientific Part (50 points): 3500 words, up to 7 figures, one of two common layouts (abstract, lay abstract, introduction, results,
+% discussion, methods, supplementary material and data) or (abstract, lay abstract, introduction, methods, results, discussion, supplementary
+% material and data). 
+% Students are expected to demonstrate their ability to communicate complex problem solutions effectively to a technical audience. The use of AI-generated content is not allowed in this part.
+
+\renewcommand{\thesection}{\Roman{section}}
+\titleformat{\section}
+  {\large\bfseries\spaceskip=0.5em}
+  {\thesection}
+  {1em}
+  {}
+  
+\titlespacing{\section}
+  {0pt}       
+  {0pt}
+  {0pt}
+
+\renewcommand{\thesubsection}{\Roman{subsection}}
+\titleformat{\subsection}
+  {\normalfont\bfseries\spaceskip=0.5em}
+  {\thesubsection}
+  {1em}
+  {}
+  
+\titlespacing{\subsection}
+  {0pt}       
+  {5pt}
+  {0pt}
+
+
+\renewcommand{\thesubsubsection}{\Roman{subsubsection}}
+\titleformat{\subsubsection}
+  {\small\bfseries\spaceskip=0.5em}
+  {\thesubsection}
+  {1em}
+  {}
+  
+\titlespacing{\subsubsection}
+  {0pt}       
+  {5pt}
+  {0pt}
+
+\setlength{\intextsep}{4pt}
+
+
+\centering
+\chapter*{\thesistitle}
+\addcontentsline{toc}{chapter}{Scientific Part}
+\authorname\\
+\facultName\\
+\universityName\\
+\city, Slovakia\\
+\authoremail\\
+\raggedright
+\thispagestyle{empty}
+
+
+% Scientific Part (50 points): 3500 words, up to 7 figures, one of two common layouts (abstract, lay abstract, introduction, results,
+% discussion, methods, supplementary material and data) or (abstract, lay abstract, introduction, methods, results, discussion, supplementary
+% material and data).
+% Students are expected to demonstrate their ability to communicate complex problem solutions effectively to a technical audience. The use of AI-generated content is not allowed in this part.
+
+% Two-column format with smaller font
+\begin{multicols}{2}
+\footnotesize % Smaller but readable font
+
+% Abstract
+\phantomsection
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+We evaluate template-based power analysis as a parameter extraction technique
+against quantized neural networks on 32-bit microcontrollers. On both targets
+studied the compiler emits a fused multiply-accumulate, so the individual
+product never exists as an addressable value and the int32 accumulator is the
+only usable intermediate. We build templates as one Gaussian per accumulator
+value, with no leakage model, and locate points of interest by signal-to-noise
+ratio over the known intermediate. Where the accumulator carries an unknown
+constant, we sweep it during profiling and make the hypothesis the pair
+(weight, offset), recovering both. On a 10--6--1 network with 4-bit weights we
+recover all 60 first-layer and all 6 second-layer weights with their biases;
+the reconstructed model matches the original decision on 99.98\% of 50\,000
+random inputs. On one neuron of an int8 MNIST first layer, with 784 signed 8-bit
+weights, we recover individual weights exactly from 50 attack traces and
+estimate 770 of 784. We report the conditions under which profiling transfers
+between weights and between devices.
+
+% Introduction
+\setcounter{section}{0}
+\section{Introduction}
+Quantized inference on microcontrollers stores network parameters as small
+integers and computes layer outputs in a wide accumulator. The parameters are
+usually the most valuable part of the deployed system, and protecting them is
+treated as a question of memory readout protection.
+
+Power analysis changes the threat. The energy a processor consumes depends on
+the data it handles, so an adversary with physical access to one unit can
+observe parameters while they are used. Our research question is how much of a
+quantized network such an adversary recovers, at what measurement cost, and
+under what preconditions.
+
+We state three hypotheses. First, that the accumulator rather than the product
+is the attackable intermediate on a device whose compiler fuses multiplication
+and accumulation. Second, that an unknown additive term in the accumulator can
+be recovered jointly with the weight rather than having to be known in advance.
+Third, that recovery quality should be judged by behavioural agreement between
+the reconstructed and original networks rather than by exact parameter
+matching.
+
+% Related Work
+\section{Related Work}
+[Review relevant scientific literature, compare existing approaches, identify gaps, and position your work within the current research landscape]
+
+% Methods
+\section{Methods}
+\textbf{Targets and acquisition.} Target A is a 10--6--1 network on an
+STM32F303, measured with a ChipWhisperer-Lite (10-bit, 24\,430 samples). Its
+weights are quantized to 4 bits, taking the 15 values in $[-7,7]$, stored in
+int8 containers; activations are 3 bits and the accumulator is int32. The same
+target is also re-flashed with signed 8-bit weights, giving 256 candidates per
+weight instead of 15, which isolates the effect of weight precision from every
+other property of the platform. Target B is neuron 0 of the 784-input first
+fully connected layer of an int8 MNIST classifier, with signed 8-bit weights
+whose realised range is $[-127,99]$, running on the onboard SAM4S of a
+ChipWhisperer-Husky (12-bit, up to 131\,070 samples, four times oversampling).
+
+\textbf{Hot-spot stimulus.} All inputs except one are set to a value that
+contributes nothing to the dot product, so the accumulator holds the single
+product of interest plus a constant. Inputs are drawn from 14 magnitude-graded
+values, $\pm\{1,3,7,15,31,63,127\}$, rather than uniformly, so that each
+template class receives enough traces for its distribution to be estimated.
+
+\textbf{Profiling.} A campaign sets the attacked weight to each candidate value
+and captures traces for each setting. The non-negative half of the range
+suffices because the sign of the product follows the sign of the input. The
+campaign includes the value zero, without which a zero weight receives no
+template.
+
+\textbf{Points of interest.} Samples are ranked by signal-to-noise ratio
+computed over the known intermediate, grouped by magnitude within each sign, and
+restricted to the time range of the operation under attack. The loop period is
+established from the acquisition trigger length and confirmed from the spacing
+of the leakage peaks; the first iteration is located as the first sample at
+which the signal-to-noise ratio rises above the noise floor, which cannot occur
+before the varied input enters the accumulator.
+
+\textbf{Scoring.} Candidates are ranked by summed log-likelihood under the
+templates. A single pooled within-class variance is used, so that candidates
+requiring few well-populated classes gain no advantage over candidates requiring
+many sparse ones.
+
+\textbf{Validation.} Every reported recovery is checked by bootstrap resampling
+of the profiling traces, by splitting the attack set into disjoint halves, and
+by varying the trace count; results that move under resampling are reported as
+unstable. Recovered networks are evaluated by running them against the original
+on random inputs and comparing decisions.
+
+% Software Architecture
+\section{Software Architecture}
+[If applicable, describe the technical architecture of your solution - system design, components, algorithms, data structures, performance considerations]
+
+% Results
+\section{Results}
+[Present your findings with appropriate figures, tables, and statistical analysis. Focus on factual presentation of results without interpretation]
+
+% Discussion
+\section{Discussion}
+[Interpret your results, discuss implications, compare with existing work, address limitations, and explain the significance of your findings]
+
+% Conclusion
+\section{Conclusion}
+We show that template analysis on the accumulator recovers quantized network
+parameters where product-based and model-based approaches fail, and that an
+unknown additive offset can be recovered jointly with the weight rather than
+assumed. On the smaller network the recovered parameters reproduce the original
+classifier on 99.98\% of random inputs, which meets the behavioural criterion
+for extraction. On the MNIST neuron we recover individual weights exactly from
+50 traces and characterise the interval over which profiling remains valid.
+
+Practically, the secrecy of a deployed quantized model rests on physical access
+control rather than on storage protection, and the measurement cost we report is
+low enough that this is worth defending against.
+
+Three directions follow. Profiling and attack here use the same physical board,
+so a cross-device evaluation would establish whether the reported rates survive
+device variation. The rescaling stage uses a data-dependent branch that leaks
+strongly but carries one bit, and combining that bit with the accumulator
+leakage is unexplored. Finally, extending from one neuron to a complete layer
+requires handling the limited interval over which the accumulator value remains
+observable, which sets the cost of full-model extraction.
+
+% References
+\defbibheading{subbibliography}[\refname]{%
+\section*{#1}
+}
+
+\begingroup
+\footnotesize
+\printbibliography[
+  title={References},
+  keyword=secondary,
+  heading=subbibliography
+]
+\endgroup
+
+\addcontentsline{toc}{section}{References}
+
+\end{multicols}
+
+
+
+\newpage
+\chapter*{Use of AI}
+Anthropic: Claude. Assistance with the implementation of the analysis tool
+(\texttt{siphon}), including refactoring, test writing and plotting scripts.
+
+Anthropic: Claude. Drafting and language editing of the descriptive chapters of
+this thesis. All measured values, tables and figures are produced by the
+analysis code from captured data and were checked against the recorded results.
+
+No AI-generated content is used in the scientific part of this thesis.
+
+
+
+
+
+
+% Appendices
+\newpage
+\appendix
+\renewcommand{\thepage}{A-\arabic{page}}
+\setcounter{page}{1}
+
+\chapter{Supplementary Material}
+% Include any supplementary materials as required
+% This may include:
+% - Additional figures and tables
+% - Code listings
+% - Detailed experimental data
+% - User manuals
+% - Installation guides
+% - Technical specifications
+% - Extended results
+
+
+[Include supplementary materials here such as:
+- Extended experimental results
+- Additional technical diagrams
+- Complete code listings
+- User documentation
+- Installation and setup guides
+- Technical specifications
+- Raw data tables]
+
+
+
+% Additional appendices as needed can be added like:
+\chapter{Technical Documentation}
+[Additional technical documentation, API references, configuration files, etc.]
+\renewcommand{\thepage}{B-\arabic{page}}
+\setcounter{page}{1}
+
+
+
+
+\chapter{User Guide}
+[If applicable, include user guides, installation instructions, or operation manuals]
+\renewcommand{\thepage}{C-\arabic{page}}
+\setcounter{page}{1}
+
+
+
+
+\chapter{Work plan}
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{|c|p{10cm}|}
+        \hline
+        \textbf{Week} & \textbf{Planned activities} \\ \hline
+        1 & Step description \\ \hline
+        2 & .... \\ \hline
+    \end{tabular}
+    \caption{Work plan for the project}
+    \label{tab:work-plan}
+\end{table}
+
+Comments here!
+
+\renewcommand{\thepage}{D-\arabic{page}}
+\setcounter{page}{1}
+
+
+
+\chapter{Content of the Electronic Media}
+\renewcommand{\thepage}{E-\arabic{page}}
+\setcounter{page}{1}
+
+
+\end{document}

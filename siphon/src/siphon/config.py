@@ -25,6 +25,11 @@ class Config:
     pois_per_neuron: int = 1
     poi_separation: int = 300        # minimum gap between two neurons' POIs
     poi_spacing: int = 2             # gap between one neuron's own points
+    # Where the leak points may be looked for, in absolute sample indices. The
+    # crop `window` has to be wide enough to hold the whole computation, but the
+    # activation reads after layer 1 leak far harder than the accumulates, so an
+    # unrestricted search lets them outrank the layer the campaign is attacking.
+    poi_range: tuple[int, int] | None = None
     poi_method: str = "snr"          # "snr" over |v|, or "tvla" t-test per class
     template_key: str = "v"          # index templates by v, or by "hw" = HW(v)
     # zero is a legal weight and real networks have them
@@ -39,6 +44,8 @@ class Config:
         for key in ("profiling", "attack", "firmware_config"):
             raw[key] = (PACKAGE_ROOT / raw[key]).resolve()
         raw["window"] = tuple(raw.get("window", (0, 10000)))
+        if raw.get("poi_range") is not None:
+            raw["poi_range"] = tuple(raw["poi_range"])
         if "hypotheses" in raw:
             raw["hypotheses"] = tuple(raw["hypotheses"])
         return cls(**raw)

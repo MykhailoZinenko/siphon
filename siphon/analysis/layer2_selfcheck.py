@@ -3,8 +3,8 @@
 """
 import numpy as np
 from pathlib import Path
-from siphon.templates import build, coverage, score
-from siphon.traces import load_traces
+from siphon.core.templates import build, coverage, score
+from siphon.core.traces import load_traces
 
 D = Path("siphon/data/rebuilt_firmware/layer2"); WIN = (7000, 9500)
 tags = np.loadtxt(D / "tags.txt").astype(int)

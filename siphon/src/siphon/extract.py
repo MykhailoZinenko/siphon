@@ -21,7 +21,7 @@ from .attack import profile, recover, vote
 from .config import Config
 from .progress import Reporter
 from .sweep import craft, hidden_hotspot
-from .traces import load_manifest, load_traces
+from .core.traces import load_manifest, load_traces
 
 WINDOW = (0, 10000)                            # layer-1 crop
 FULL = (0, 24430)                              # whole trace (activation lives late)

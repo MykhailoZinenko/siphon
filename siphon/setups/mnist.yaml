@@ -1,0 +1,8 @@
+name: mnist
+device: husky
+target: husky_mnist
+method: templates-sum
+data: data
+params:
+  device:
+    samples: 29200

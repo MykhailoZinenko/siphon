@@ -13,27 +13,27 @@ static const int INPUT_ZERO_POINT = 0; // we use symmetric quantization
 
 // values for layer 1
 static const int8_t L1_W[NET_L1][NET_INPUTS] = {
-    { -6, -3, 7, -4, 6, 1, 7, 6, -7, -1 },
-    { 1, 4, 3, 1, 2, 0, -7, 2, 5, 7 },
-    { -1, 6, -7, 3, 5, -6, -3, 6, 2, 3 },
-    { -3, -2, -1, -4, 7, 6, 3, 5, -6, -2 },
-    { 3, 7, -3, 3, 0, -7, 0, -2, -6, -5 },
-    { -3, -2, -4, 7, 7, 1, 0, -2, 1, -5 }
+    { 18, -16, -29, -33, -118, -101, 10, -6, 117, -67 },
+    { 89, -63, -92, -81, -27, -79, 101, 80, 77, -20 },
+    { -121, -63, -14, 23, -13, 26, -32, 37, -121, 105 },
+    { 9, -90, 80, -33, 96, -56, 100, -124, -18, -82 },
+    { -17, -27, 124, -28, 65, 29, -29, -13, -109, 27 },
+    { -27, -71, -87, -94, 101, -44, 95, -104, -111, -35 }
 };
 
-static const int32_t L1_B[NET_L1] = { 4, -9, 2, 9, -16, 17 };
+static const int32_t L1_B[NET_L1] = { 19, -2, 8, 9, 5, 15 };
 
-static const int32_t L1_M0[NET_L1] = { 617572004, 675389917, 1066828149, 1156238072, 931036666, 1203884375 };
+static const int32_t L1_M0[NET_L1] = { 52109212, 29153817, 52627672, 33609886, 31630853, 48408308 };
 static const int32_t L1_N[NET_L1] = { 4, 4, 4, 4, 4, 4 };
 
 static const int ACT1_SCALE_INV = 0; // we are not using this parameter
 
 // values for layer 2
 static const int8_t L2_W[NET_L2][NET_L1] = {
-    { 0, -1, -6, -5, -1, 0 }
+    { -45, -115, -90, 116, -102, 56 }
 };
 
-static const int32_t L2_B[NET_L2] = { -3 };
+static const int32_t L2_B[NET_L2] = { -1 };
 
 static const int32_t L2_M0[NET_L2] = { 1281899977 };
 static const int32_t L2_N[NET_L2] = { 0 };

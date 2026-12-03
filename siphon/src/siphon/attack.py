@@ -9,11 +9,11 @@ from pathlib import Path
 import numpy as np
 
 from .config import Config
-from .leakage import template_key
+from .core.models import template_key
 from .progress import Reporter
-from .poi import assign_pois, extra_pois, leak_profile, tvla_profile
-from .templates import Template, build, coverage, score
-from .traces import ground_truth, load_inputs, load_manifest, load_traces
+from .core.poi import assign_pois, extra_pois, leak_profile, tvla_profile
+from .core.templates import Template, build, coverage, score
+from .core.traces import ground_truth, load_inputs, load_manifest, load_traces
 
 
 # How the leak points may be located; see poi.tvla_profile for the two scopes.
@@ -72,7 +72,9 @@ def load_campaign(config: Config, reporter: Reporter):
     traces, inputs = [], []
     for k in captures:
         folder = config.profiling / f"k{k}"
-        traces.append(load_traces(folder, config.profiling_traces, config.window, reporter))
+        # mapped, not resident: a 128-capture campaign is 2.6 GB of float32
+        traces.append(load_traces(folder, config.profiling_traces, config.window,
+                                  reporter, mmap=True))
         inputs.append(load_inputs(folder, config.profiling_traces, config.prof_column))
     return manifest, captures, traces, inputs
 
@@ -91,6 +93,13 @@ def profile(config: Config, reporter: Reporter | None = None) -> Profile:
         n: locate(traces, inputs, [manifest[k][n] for k in captures], config.hypotheses)
         for n in range(config.neurons)
     }
+    if config.poi_range is not None:
+        lo, hi = config.poi_range
+        lo, hi = lo - config.window[0], hi - config.window[0]      # into profile indices
+        for prof in profiles.values():
+            prof[:max(0, lo)] = -np.inf
+            prof[min(len(prof), max(0, hi)):] = -np.inf
+        reporter.detail(f"searching for points only in {config.poi_range}")
     primary = assign_pois(profiles, config.poi_separation)   # one POI per neuron, in order
     reporter.detail(f"points of interest, in execution order: {primary}")
 
