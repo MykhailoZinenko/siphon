@@ -85,3 +85,5 @@ siphon/firmware/husky/*.eep
 siphon/firmware/husky/*.map
 siphon/firmware/husky/*.sym
 siphon/firmware/husky/objdir*/
+
+thesis/_overleaf_upload/

@@ -6,29 +6,19 @@
 \usepackage[T1]{fontenc}
 \usepackage[english]{babel}
 
-% xcolor must be loaded with [table] before any package that pulls it in
-% without options (svg, tcolorbox), otherwise LaTeX reports an option clash.
+% xcolor is loaded with [table] before colortbl, which otherwise pulls it in
+% without options and causes an option clash.
 \usepackage[table]{xcolor}
-\usepackage{svg}
-\usepackage[most]{tcolorbox}
 \usepackage{hyperref}
-\usepackage{threeparttable}
 
-\usepackage{longtable}
 \usepackage{xurl}     
 \usepackage{geometry} 
+\usepackage{array}
+% a p-column justifies, so short cells stretch and TeX reports them underfull;
+% L is the same width, ragged
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \usepackage{colortbl}  %
 
-% Define a custom dark box for commands/code
-\newtcolorbox{codebox}{
-    colback=black!85,      % Dark background (85% black)
-    coltext=white,         % White text
-    colframe=black!85,     % Frame color
-    boxsep=5pt,
-    arc=4pt,
-    left=6pt, right=6pt, top=6pt, bottom=6pt,
-    fontupper=\ttfamily\small % Typewriter font
-}
 
 % Typography and layout
 \usepackage{microtype} % Helps fix badness issues automatically
@@ -43,7 +33,8 @@
     bottom=2.5cm
 }
 
-\usepackage[backend=biber,style=iso-numeric]{biblatex}
+\usepackage{csquotes}  % biblatex warns without it when babel is loaded
+\usepackage[backend=biber,style=iso-numeric,defernumbers=true]{biblatex}
 \addbibresource{references.bib}
 
 % Font
@@ -65,7 +56,6 @@
 \usepackage{url, hyperref}
 \usepackage{enumitem}
 \usepackage{multicol}
-\usepackage{pdfpages}
 
 
 % Spacing
@@ -946,7 +936,7 @@ Každá práca odovzdaná v anglickom jazyku musí obsahovať resumé v slovensk
 
 \renewcommand{\thesection}{\Roman{section}}
 \titleformat{\section}
-  {\large\bfseries\spaceskip=0.5em}
+  {\large\bfseries\raggedright\spaceskip=0.5em}
   {\thesection}
   {1em}
   {}
@@ -958,7 +948,7 @@ Každá práca odovzdaná v anglickom jazyku musí obsahovať resumé v slovensk
 
 \renewcommand{\thesubsection}{\Roman{subsection}}
 \titleformat{\subsection}
-  {\normalfont\bfseries\spaceskip=0.5em}
+  {\normalfont\bfseries\raggedright\spaceskip=0.5em}
   {\thesubsection}
   {1em}
   {}
@@ -1239,7 +1229,7 @@ are~\cite{houmeasurements}. Table~\ref{tab:methods} summarises the outcome.
 \begin{center}
     \footnotesize
     \setlength{\tabcolsep}{3pt}
-    \begin{tabular}{|p{2.0cm}|p{1.4cm}|p{2.9cm}|}
+    \begin{tabular}{|L{2.0cm}|L{1.4cm}|L{2.9cm}|}
         \hline
         \textbf{Method} & \textbf{Outcome} & \textbf{Limiting property} \\ \hline
         Non-profiled correlation & partly & identity model degenerates \\ \hline
@@ -1462,7 +1452,7 @@ all fourteen stimulus values outperform twenty-nine traces covering four.
 
 \begin{center}
     \footnotesize
-    \begin{tabular}{|p{4.3cm}|r|}
+    \begin{tabular}{|L{4.3cm}|r|}
         \hline
         \textbf{Points used} & \textbf{Exact of 40} \\ \hline
         all twelve & 33 \\ \hline
@@ -1478,7 +1468,7 @@ all fourteen stimulus values outperform twenty-nine traces covering four.
 
 \begin{center}
     \footnotesize
-    \begin{tabular}{|p{1.5cm}|p{1.7cm}|p{1.5cm}|}
+    \begin{tabular}{|L{1.5cm}|L{1.7cm}|L{1.5cm}|}
         \hline
         \textbf{Attack traces} & \textbf{Distinct stimuli} & \textbf{Exact of 40} \\ \hline
         100 & 14 & 33 \\ \hline
