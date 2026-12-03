@@ -20,6 +20,11 @@ def clean(text):
     in text mode is a hard error rather than a warning.
     """
     text = " ".join(text.split())
+    # unwrap the commands a .bib field may carry BEFORE braces are stripped,
+    # or \url{x} collapses to the undefined control sequence \urlx
+    for _ in range(3):
+        text = re.sub(r"\\(url|emph|textit|textbf|texttt|mkbibquote)\{([^{}]*)\}",
+                      r"\2", text)
     for a, b in (("{", ""), ("}", ""), ("\\&", "&"), ("--", "-")):
         text = text.replace(a, b)
     for ch in ("_", "#", "%", "&"):
@@ -28,12 +33,16 @@ def clean(text):
     return text
 
 
-def main(path):
+def main(path, keyword=None):
+    """`keyword` mirrors biblatex's keyword= filter, so the preview's two
+    reference lists hold what Overleaf will put in them."""
     raw = open(path).read()
     out = ["\\begin{thebibliography}{99}"]
     for block in re.findall(r"@\w+\{([^,]+),(.*?)\n\}", raw, re.S):
         key, body = block
         f = {k.lower(): clean(v) for k, v in FIELD.findall(body + "\n}")}
+        if keyword and keyword not in [w.strip() for w in f.get("keywords", "").split(",")]:
+            continue
         bits = [f.get("author", ""), f"\\emph{{{f.get('title','')}}}"]
         for name in ("booktitle", "journal", "publisher", "howpublished"):
             if f.get(name):
@@ -53,4 +62,4 @@ def main(path):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)

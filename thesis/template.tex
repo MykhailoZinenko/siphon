@@ -1236,8 +1236,7 @@ All four methods of~\cite{hou2024}, Section~4.3, were implemented and run
 against target~A; the reference measurements accompanying that text
 are~\cite{houmeasurements}. Table~\ref{tab:methods} summarises the outcome.
 
-\begin{table}[h]
-    \centering
+\begin{center}
     \begin{tabular}{|l|l|p{6.4cm}|}
         \hline
         \textbf{Method} & \textbf{Outcome} & \textbf{Limiting property} \\ \hline
@@ -1246,9 +1245,9 @@ are~\cite{houmeasurements}. Table~\ref{tab:methods} summarises the outcome.
         Stochastic model & no & leakage not linear in the bits \\ \hline
         Templates & yes, 60/60 & none \\ \hline
     \end{tabular}
-    \caption{Methods against one layer of target~A.}
+    \captionof{table}{Methods against one layer of target~A.}
     \label{tab:methods}
-\end{table}
+\end{center}
 
 Three of these outcomes are properties of the quantized layer rather than of the
 implementation. First, with the intermediate $v = w\cdot x$ and a correlation
@@ -1434,13 +1433,12 @@ accumulator across its whole range.
 
 \begin{center}
     \includegraphics[width=\linewidth]{figures/branch_vs_graded.png}
-    \captionof{figure}{Mean leakage against the accumulator at the two samples marked in Figure~\\ref{fig:poicriteria}. The high signal-to-noise sample carries one bit; the weak one is graded in the value and is what resolves the weight.}
+    \captionof{figure}{Mean leakage against the accumulator at the two samples marked in Figure~\ref{fig:poicriteria}. The high signal-to-noise sample carries one bit; the weak one is graded in the value and is what resolves the weight.}
     \label{fig:branchgraded}
 \end{center}
 
 
-\begin{table}[h]
-    \centering
+\begin{center}
     \begin{tabular}{|r|r|r|}
         \hline
         \textbf{Points} & \textbf{Spacing} & \textbf{Exact of 40} \\ \hline
@@ -1451,16 +1449,15 @@ accumulator across its whole range.
         12 & 16 & 23 \\ \hline
         40 &  4 & 13 \\ \hline
     \end{tabular}
-    \caption{Point selection on target~B, adversary-owned campaign.}
+    \captionof{table}{Point selection on target~B, adversary-owned campaign.}
     \label{tab:points}
-\end{table}
+\end{center}
 
 What the attack needs from its stimulus is diversity of the product, not
 magnitude and not repetition (Table~\ref{tab:qdiv}). Fourteen traces covering
 all fourteen stimulus values outperform twenty-nine traces covering four.
 
-\begin{table}[h]
-    \centering
+\begin{center}
     \begin{tabular}{|l|r|}
         \hline
         \textbf{Points used} & \textbf{Exact of 40} \\ \hline
@@ -1471,12 +1468,11 @@ all fourteen stimulus values outperform twenty-nine traces covering four.
         the single strongest sample & 8 \\ \hline
         twelve arbitrary distant samples & 0 \\ \hline
     \end{tabular}
-    \caption{Which samples carry the magnitude, target~B.}
+    \captionof{table}{Which samples carry the magnitude, target~B.}
     \label{tab:ablate}
-\end{table}
+\end{center}
 
-\begin{table}[h]
-    \centering
+\begin{center}
     \begin{tabular}{|r|r|r|}
         \hline
         \textbf{Attack traces} & \textbf{Distinct stimuli} & \textbf{Exact of 40} \\ \hline
@@ -1488,9 +1484,9 @@ all fourteen stimulus values outperform twenty-nine traces covering four.
          14 & 14 & 21 \\ \hline
          14 &  2 &  2 \\ \hline
     \end{tabular}
-    \caption{Stimulus diversity against trace count, target~B.}
+    \captionof{table}{Stimulus diversity against trace count, target~B.}
     \label{tab:qdiv}
-\end{table}
+\end{center}
 
 \subsection{Target B: behaviour of the recovered neuron}
 With the stimulus vector zeroed the accumulator is always negative, so the

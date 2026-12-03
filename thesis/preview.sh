@@ -10,18 +10,22 @@ mkdir -p _build
 # thebibliography instead of being thrown away. Dropping it is how three
 # placeholder entries and eleven missing ones went unnoticed: a reference list
 # nobody ever renders is a reference list nobody ever checks.
-python3 bib2tex.py references.bib > _build/_bib.tex
 python3 - <<'PYEOF'
 from pathlib import Path
-import re
+import re, subprocess, sys
 src = Path("template.tex").read_text()
-bib = Path("_build/_bib.tex").read_text()
 src = re.sub(r"^\\usepackage\[backend=biber.*$", "", src, flags=re.M)
 src = re.sub(r"^\\addbibresource.*$", "", src, flags=re.M)
 src = re.sub(r"^\\defbibheading.*?^\}$", "", src, flags=re.M | re.S)
 # both \printbibliography calls print every entry on Overleaf, so both get the
 # full list here too
-src = re.sub(r"\\printbibliography\[[^\]]*\]", lambda m: bib, src)
+def render(m):
+    found = re.search(r"keyword=(\w+)", m.group(0))
+    out = subprocess.run([sys.executable, "bib2tex.py", "references.bib",
+                          found.group(1) if found else ""],
+                         capture_output=True, text=True, check=True)
+    return out.stdout
+src = re.sub(r"\\printbibliography\[[^\]]*\]", render, src)
 Path("_build/preview.tex").write_text(src)
 PYEOF
 

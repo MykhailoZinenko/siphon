@@ -59,7 +59,7 @@ def main():
     res = np.load(root / "spread_spread7" / "resolution_profile_25868bf02fc8.npy")
     lo, hi = 28400 - OFFSET, 28800 - OFFSET
     x = np.arange(lo, hi) + OFFSET
-    fig, (a, b) = plt.subplots(2, 1, figsize=(COL, 3.0), sharex=True)
+    fig, (a, b) = plt.subplots(2, 1, figsize=(COL, 2.3), sharex=True)
     a.semilogy(x, np.maximum(snr[lo:hi], 1e-3), lw=0.9, color="0.25")
     a.set_ylabel("SNR over $v$")
     a.tick_params(labelbottom=False)
@@ -93,7 +93,7 @@ def main():
             for k, s in enumerate((BRANCH, GRADED)):
                 tot[s][v] = tot[s].get(v, 0.0) + row[k]
     keep = sorted(v for v in cnt if cnt[v] >= 20)
-    fig, axes = plt.subplots(2, 1, figsize=(COL, 3.0), sharex=True)
+    fig, axes = plt.subplots(2, 1, figsize=(COL, 2.4), sharex=True)
     for ax, s, title, colour in ((axes[0], BRANCH, f"sample {BRANCH}, SNR 250", "tab:red"),
                                  (axes[1], GRADED, f"sample {GRADED}, SNR 0.66", "tab:blue")):
         ax.plot(keep, [tot[s][v] / cnt[v] for v in keep], ".", ms=1.6, color=colour)
@@ -113,7 +113,7 @@ def main():
     for name, got in (("without refit", plain), ("with refit", refit)):
         errs[name] = np.array([got[str(i)] - int(truth[i])
                                for i in range(784) if str(i) in got])
-    fig, ax = plt.subplots(figsize=(COL, 1.9))
+    fig, ax = plt.subplots(figsize=(COL, 1.6))
     bins = np.arange(-7.5, 8.5, 1)
     for name, style in (("without refit", dict(color="0.65")),
                         ("with refit", dict(color="tab:blue", alpha=0.75))):
@@ -144,7 +144,7 @@ def main():
     mnist_like = np.array([rng.permutation(image) for _ in range(20000)])
     uniform = rng.integers(-128, 128, (20000, 784))
     sets = (("uniform int8", uniform), ("image-like", mnist_like))
-    fig, ax = plt.subplots(figsize=(COL, 1.9))
+    fig, ax = plt.subplots(figsize=(COL, 1.6))
     width = 0.38
     for k, (name, xs) in enumerate(sets):
         a = forward(truth.astype(np.int64), xs, t["corrected_bias"],
