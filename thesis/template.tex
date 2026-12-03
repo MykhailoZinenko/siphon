@@ -531,9 +531,9 @@ leakage model against the traces. Applied to a linear layer it degenerates: with
 the identity model the predicted leakage for every candidate weight is a scalar
 multiple of the same vector, and Pearson correlation is scale invariant, so all
 candidates receive identical scores. A Hamming-weight model avoids that
-degeneracy but introduces another, since the Hamming weight of a positive value
-is unchanged by doubling, making candidates that differ by a factor of two
-indistinguishable when inputs are positive.
+degeneracy but introduces another: doubling a value is a left shift, so as long
+as no set bit is shifted out of the word the Hamming weight is unchanged, and
+candidates differing by a factor of two become indistinguishable.
 
 Profiled differential power analysis improves the leakage model using traces
 with known parameters, and succeeds on the smaller target, but it inherits the
@@ -545,9 +545,13 @@ described that way, with a coefficient of determination of 0.11 against 0.31 for
 a model based on magnitude, so the method fails for reasons that are a property
 of the device rather than of the implementation.
 
-Template attacks make no assumption about the shape of the leakage. One
-distribution is estimated per value of the intermediate, and candidates are
-scored by likelihood. This is the most data-hungry option during profiling and
+Template attacks require no leakage model: nothing has to be assumed about how
+the intermediate value maps to consumption, because one distribution is
+estimated per value of the intermediate and candidates are scored by
+likelihood. They are not assumption-free. The conditional leakage is taken to
+be multivariate Gaussian, with a covariance that is pooled across classes
+here, and each value needs enough traces for its distribution to be
+estimated. This is the most data-hungry option during profiling and
 the only one that works reliably here, which is why the remainder of the thesis
 uses it.
 
@@ -1257,10 +1261,14 @@ quality. Third, a good leakage model is not a good distinguisher: $|v|$ explains
 the leakage best and discriminates worst, because $|w\cdot x| = |w|\cdot|x|$ is
 collinear again, giving a hypothesis correlation of exactly $1.000$.
 
-The Hamming-weight model carries its own degeneracy. For $v>0$,
-$\mathrm{HW}(2v) = \mathrm{HW}(v)$, so weight hypotheses differing by a factor
-of two are indistinguishable; $+3$ and $+6$ correlate at exactly $1.0000$. In
-two's complement a negative $v$ loses a one bit per doubling, so stimuli of both
+The Hamming-weight model carries its own degeneracy. Doubling is a left shift,
+so $\mathrm{HW}(2v) = \mathrm{HW}(v)$ whenever the shift discards no set bit,
+which for a positive $v$ in a $w$-bit word means $v < 2^{\,w-1}$. The
+accumulator here is 32 bits wide and the products are at most $16\,256$ in
+magnitude, so the condition holds throughout and weight hypotheses differing by
+a factor of two are indistinguishable: $+3$ and $+6$ correlate at exactly
+$1.0000$. It is not a universal identity in fixed-width arithmetic. In two's
+complement a negative $v$ loses a one bit per doubling, so stimuli of both
 signs break the degeneracy partially. Single-bit models do not repair it: bit~0
 collapses $-7$ with $-5$, bit~2 collapses $-7$ with $+1$, and the bit sum
 reaches a hypothesis correlation of $0.998$. Templates keyed on $v$ separate all
