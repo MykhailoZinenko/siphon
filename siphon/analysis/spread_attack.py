@@ -27,6 +27,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from siphon.core import dataset, poi                                  # noqa: E402
+from siphon.core.provenance import Stamp                              # noqa: E402
 from siphon.core.methods import methods as method_registry            # noqa: E402
 from siphon.setup import Setup                                        # noqa: E402
 
@@ -57,7 +58,8 @@ def pick_points(profile, count, spacing, lo, hi):
 def parse_indices(spec, limit=784):
     if ":" in spec:
         parts = [int(v) if v else None for v in spec.split(":")]
-        start, stop = parts[0] or 0, parts[1] if len(parts) > 1 and parts[1] else limit
+        start = parts[0] or 0
+        stop = parts[1] if len(parts) > 1 and parts[1] is not None else limit
         step = parts[2] if len(parts) > 2 and parts[2] else 1
         return list(range(start, stop, step))
     return [int(v) for v in spec.split(",") if v.strip()]
@@ -169,7 +171,11 @@ def main():
 
     # Pooled SNR over v. On the 128-flash campaigns this was confounded with the
     # flash (a class lived in one capture only); with one flash it is not.
-    cache = root / f"spread_{args.tag}" / "snr_profile.npy"
+    import hashlib
+    fingerprint = hashlib.sha256(
+        ("|".join(str(f) for _, _, f in found)
+         + Path(poi.__file__).read_text()).encode()).hexdigest()[:12]
+    cache = root / f"spread_{args.tag}" / f"snr_profile_{fingerprint}.npy"
     if cache.exists():
         profile = np.load(cache)
     else:
@@ -186,7 +192,7 @@ def main():
           f"{int(profile.argmax()) + offset}")
 
     if args.at:
-        chosen = sorted(int(v) - offset for v in args.at.split(","))
+        chosen = sorted({int(v) - offset for v in args.at.split(",")})
         if min(chosen) < 0 or max(chosen) >= len(profile):
             raise SystemExit(f"--at falls outside this campaign's frame "
                              f"[{offset}, {offset + len(profile)})")
@@ -205,22 +211,32 @@ def main():
         xs.append(x)
         ws.append(value)
     for spec in args.also:
-        tag, _, other_name = spec.partition(":")
-        other = Setup.load(other_name or args.setup)
-        other_device, _, _ = other.build()
-        other_offset = int(other_device.offset or 0)
-        extra = dataset.spread_captures(other.data_root, tag)
+        tag = spec.partition(":")[0]
+        extra = dataset.spread_captures(root, tag)
+        # The offset is read from the capture's own stamp. Taking it from a setup
+        # name on the command line silently pools templates from the wrong part
+        # of the trace: `--also mid11:mnist-tail` would have sliced absolute
+        # 19456 as if it were 28456, with no error. The stamp is recorded for
+        # exactly this reason, so it is read rather than remembered.
+        stamps = {Stamp.read(f).extra.get("offset") for _, _, f in extra}
+        if len(stamps) != 1 or None in stamps:
+            raise SystemExit(f"{tag}: captures disagree on their frame offset "
+                             f"({stamps}); refusing to pool them")
+        other_offset = int(stamps.pop())
+        width = np.load(extra[0][2] / "traces.npy", mmap_mode="r").shape[1]
         wanted = [c + offset - other_offset for c in chosen]
-        if min(wanted) < 0:
-            raise SystemExit(f"{tag} starts at {other_offset}; it does not hold "
-                             f"absolute sample {min(chosen) + offset}")
+        if min(wanted) < 0 or max(wanted) >= width:
+            raise SystemExit(
+                f"{tag} holds absolute [{other_offset}, {other_offset + width}); "
+                f"it cannot supply samples "
+                f"[{min(chosen) + offset}, {max(chosen) + offset}]")
         for _, value, folder in extra:
             c, x = capture_columns(folder, wanted)
             cols.append(c)
             xs.append(x)
             ws.append(value)
-        print(f"  + spread_{tag}: {len(extra)} captures at offset {other_offset}, "
-              f"{len({v for _, v, _ in extra})} distinct weights")
+        print(f"  + spread_{tag}: {len(extra)} captures, stamped offset "
+              f"{other_offset}, {len({v for _, v, _ in extra})} distinct weights")
     ws = np.array(ws)
 
     method = method_registry.get("templates-product")
@@ -284,6 +300,13 @@ def main():
         for index, guess in first.items():
             acols, ax = capture_columns(root / f"attack_i{index}",
                                         [c + offset for c in chosen])
+            # the same filters scoring applies, or the map is fitted on traces
+            # the attack never uses
+            if args.qmin:
+                keep = np.abs(ax) >= args.qmin
+                acols, ax = acols[keep], ax[keep]
+            if args.traces:
+                acols, ax = acols[:args.traces], ax[:args.traces]
             for row, q in zip(acols, ax):
                 v = int(guess) * int(q)
                 tot[v] = tot.get(v, np.zeros(len(chosen))) + row
@@ -305,7 +328,6 @@ def main():
         print(f"refit on {len(shared_cls)} shared classes "
               f"({len(first)} indices from pass one)")
         print("   slope per point: " + "  ".join(f"{v:.3f}" for v in slope))
-        match = (-icept / slope, slope)      # acols -> centre + (a - m)*s form
         match = (np.zeros(len(chosen)), slope)
         _icept = icept
         print()
@@ -333,14 +355,18 @@ def main():
             g += step
         totals = {}
         for g in grid:
-            total, seen = 0.0, 0
+            total, seen, rows = 0.0, 0, 0
             for index in probe:
                 result = attack(index, model, gain=g)
                 if result is None:
                     continue
                 total += max(result[0].ranking.values())
+                rows += result[2]
                 seen += 1
-            totals[g] = total
+            # dividing deviations by g scales the density by g^-p per trace, and
+            # the ranking is a per-trace MEAN of log-likelihoods, so the term is
+            # -p*ln(g) per index. Omitting it prefers large g.
+            totals[g] = total - seen * len(chosen) * np.log(g)
         ranked = sorted(totals.items(), key=lambda kv: -kv[1])
         gain = ranked[0][0]
         print(f"gain shared over {len(probe)} indices: {gain:.4f} "

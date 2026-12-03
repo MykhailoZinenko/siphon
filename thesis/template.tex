@@ -1018,9 +1018,10 @@ constant, we sweep it during profiling and make the hypothesis the pair
 recover all 60 first-layer and all 6 second-layer weights with their biases;
 the reconstructed model matches the original decision on 99.98\% of 50\,000
 random inputs. On one neuron of an int8 MNIST first layer, with 784 signed 8-bit
-weights, we recover individual weights exactly from 50 attack traces and
-estimate 770 of 784. We report the conditions under which profiling transfers
-between weights and between devices.
+weights, we recover 732 of 784 exactly from a campaign that uses none of the
+victim's weights and none of its inputs, and the reconstruction reproduces the
+original's output on 97.5\% of random inputs. We report the conditions under
+which profiling transfers, and the three constants it still requires.
 
 % Introduction
 \setcounter{section}{0}
@@ -1361,18 +1362,41 @@ chosen set spanning $[-128,127]$ produces all 1507 classes and makes all 256
 evaluable.
 
 From one flash of 512 captures at 250 traces, using twelve points at spacing 8
-in the requantisation region, 680 of 784 weights are recovered exactly
-(86.7\%), 749 within $\pm2$, with a mean absolute error of 0.295 and a maximum
-of 6. The true weight ranks between first and third of 256 at every index.
-Nothing of the victim is used but the architecture. The point set was chosen on
-40 indices and validated on a disjoint 39, where it recovers 39 of 39 exactly.
-Bootstrap resampling of the profiling set gives 76--82\%, so 86.7\% is a
-favourable run rather than a floor.
+in the post-loop region, 680 of 784 weights are recovered exactly, 86.7\% with
+a Clopper--Pearson interval of $[84.2, 89.0]$, 749 within $\pm2$, mean absolute
+error 0.295. A second scoring pass that recalibrates each point affinely, using
+class labels taken from the first pass and no ground truth, raises this to
+\textbf{732 of 784 exactly}, 93.4\% with interval $[91.4, 95.0]$, 771 within
+$\pm2$, mean absolute error 0.130. The improvement is established on the full
+784: the discordance is 67 against 15, giving an exact McNemar $p = 5.3\times
+10^{-9}$. It is \emph{not} established on subsamples of 40 weights, where the
+same comparison gives 5 against 2 and $p = 0.45$; a 39-weight subsample has a
+confidence interval 17 percentage points wide and cannot separate the two.
+
+The campaign uses none of the victim's 784 weights and none of its inputs. It
+does carry the victim's bias and two requantisation constants, because the
+usable points lie in the post-loop sequence that applies them; Section
+\ref{sec:disc} states that precondition and what would remove it.
 
 The point count is not monotone, and weak points are actively harmful
 (Table~\ref{tab:points}). The usable information is after the loop, not inside
 it: in-loop points recover the sign of every weight reliably and almost none of
 its magnitude.
+
+Within that post-loop region the leakage that carries the magnitude is
+\emph{not} the strongest leakage, and establishing this corrected our own
+account of the attack. Two of the twelve points have a signal-to-noise ratio of
+250 and 110; the other ten lie between 0.15 and 1.12. Removing the two strong
+points costs one weight of forty, while keeping only the two strong points
+costs twenty-seven (Table~\ref{tab:ablate}). The strong samples are a
+two-valued function of the accumulator, the rounding branch of the
+requantisation, and carry one bit: the median difference between the means of
+adjacent value classes there is 0.138 of the within-class noise, against 0.52
+at a point with a signal-to-noise ratio of 0.66. Signal-to-noise ratio over the
+intermediate, which is the criterion used to locate every other result in this
+work, is therefore anti-correlated with discriminability in this region, and a
+ratio of adjacent-class separation to noise is the statistic that ranks these
+samples correctly.
 
 \begin{table}[h]
     \centering
@@ -1393,6 +1417,22 @@ its magnitude.
 What the attack needs from its stimulus is diversity of the product, not
 magnitude and not repetition (Table~\ref{tab:qdiv}). Fourteen traces covering
 all fourteen stimulus values outperform twenty-nine traces covering four.
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{|l|r|}
+        \hline
+        \textbf{Points used} & \textbf{Exact of 40} \\ \hline
+        all twelve & 33 \\ \hline
+        the ten weak ones only & 32 \\ \hline
+        the two strong ones only & 6 \\ \hline
+        twelve inside the strong window & 8 \\ \hline
+        the single strongest sample & 8 \\ \hline
+        twelve arbitrary distant samples & 0 \\ \hline
+    \end{tabular}
+    \caption{Which samples carry the magnitude, target~B.}
+    \label{tab:ablate}
+\end{table}
 
 \begin{table}[h]
     \centering
@@ -1419,17 +1459,25 @@ therefore learns nothing under these stimuli, while the side channel recovers
 the weight; the information exists inside the device and only the side channel
 observes it.
 
-Judged by behaviour rather than by parameters, the recovered neuron lies within
-one quantisation code of the original. Exact agreement of the output byte is
-55.6\% on stimuli drawn like a real image and 67.1\% on uniform int8 stimuli,
-but the mean absolute distance is 0.46 codes with a maximum of 3, and the mean
-absolute accumulator error is 2178 where one output code spans 4694. On the
-victim's own image the original returns 44 and the reconstruction 45. Exact
-agreement is therefore the wrong summary for a 784-input layer: 784 small weight
-errors accumulate to about half a code.
+Judged by behaviour rather than by parameters, the reconstruction agrees with
+the original. The output byte is exactly equal on 97.45\% of uniform int8
+stimuli and 89.77\% of stimuli drawn like a real image, with a mean absolute
+distance of 0.025 and 0.103 output codes and a maximum of one and two
+respectively. The mean absolute accumulator error is 1016 and 1416, where one
+output code spans 4694. On the victim's own image the original returns $-84$ and
+the reconstruction $-83$.
+
+The forward model used for this comparison is transcribed from the firmware and
+validated against the four input--output pairs published with the reference
+implementation, which it reproduces exactly. That check is not ceremonial: an
+earlier version of it omitted the output zero point, which displaces every
+output by 128 codes, and reported agreement of 55.6\% and 67.1\%. Any
+behavioural claim about a quantized network should be accompanied by evidence
+that the evaluator reproduces known outputs of the original.
 
 % Discussion
 \section{Discussion}
+\label{sec:disc}
 
 \textbf{Quantization moves the attack, it does not prevent it.} The
 floating-point results in the literature target a weight that is written to
@@ -1450,12 +1498,27 @@ parameters, which makes the attack nearly circular. The second was that it must
 match the victim's bias and scale but not its other weights, which we measured
 on target~A: an adversary-owned device with arbitrary neighbouring weights
 succeeds as long as it carries the victim's bias and scale, and fails at 1 of 6
-when it carries its own. The third position, which the measurements now
-support, is that nothing of the victim is needed but the architecture --- either
-by placing the hypothesis on the pair (weight, offset) and sweeping the offset
-during profiling, which recovers both, or by attacking at a point where the
-offset is structurally absent. The practical consequence is that
-countermeasures cannot rely on parameter secrecy for profiling resistance.
+when it carries its own. On target~B the precondition is narrower than either, and
+we state it exactly because it is easy to overstate: the campaign needs none of
+the victim's 784 weights and none of its inputs, both of which are ours, but it
+does need the victim's bias, its two requantisation constants and its output
+zero point, because the only points that carry the accumulator's magnitude lie
+in the post-loop sequence that applies them. Three numbers per neuron, not 784.
+
+Removing even those is a solved problem in principle and unsolved here in
+practice. On target~A it was removed by sweeping the bias during profiling and
+placing the hypothesis on the pair (weight, bias), which recovered both. The
+analogous step on target~B is not merely untried: it cannot be reached by
+fitting the offset at scoring time, because the templates are keyed on the exact
+integer product and an offset moves the required keys off that lattice. Computed
+from the flashed set alone, 256 of 256 candidates are evaluable at zero offset
+and none at all beyond $\pm200$. A fit over such a grid returns zero not because
+zero is correct but because it is the only value with templates --- and with
+zero excluded it returns a wrong offset with a larger margin and no correct
+answers, so the margin cannot be used as a check. The campaign must cover
+$w \cdot q + b$ by construction, which means sweeping the bias during profiling.
+The practical consequence for defence is nonetheless that countermeasures cannot
+rely on the secrecy of the \emph{weights} for profiling resistance.
 
 \textbf{A negative result in this area is a claim about the analysis, not only
 about the device.} Three defects in our own scoring each made the method look
@@ -1476,18 +1539,21 @@ primary confidence signal. The margin between the best and second candidate is
 not one: on target~A the single wrong weight ranked fourth lowest of sixty by
 margin, behind three correct ones.
 
-\textbf{Parameter fidelity is the wrong success criterion at scale.} On a
-six-weight layer, exact recovery and behavioural agreement coincide. On a
-784-input layer they diverge: 86.7\% of weights exact still leaves the output
-byte exactly right only 55.6\% of the time, because 784 small errors accumulate
-into roughly half a quantisation code. The distance in codes, 0.46 on average
-with a maximum of 3, describes the reconstruction far better than either of
-those percentages. We also found that the constants themselves are not always
-identifiable: on target~A two neurons have compensating errors in bias and
-scale that produce nearly the same activation staircase, which is enough to
-steal the function and not enough to match the firmware. Extraction should be
-reported against the function, with the parameter accuracy given as
-supplementary detail.
+\textbf{Parameter fidelity and behavioural fidelity are different
+measurements, and neither substitutes for the other.} On target~B, 93.4\% of
+weights exactly right yields output agreement of 97.45\% on uniform stimuli:
+behavioural agreement exceeds parameter agreement, because the residual weight
+errors are small and partly cancel in the dot product, with a signed sum of
+$-6$ over 784 weights. The relationship does not hold in general, and it
+reverses once the errors are larger: at 86.7\% exact the same comparison gives
+a mean output distance three to four times worse. Reporting one number without
+the other is therefore uninformative in either direction. We also found that
+the constants themselves are not always identifiable: on target~A two neurons
+have compensating errors in bias and scale that produce nearly the same
+activation staircase, which is enough to steal the function and not enough to
+match the firmware. Extraction should be reported against the function, with
+the parameter accuracy given alongside, and the evaluator should be shown to
+reproduce known outputs of the original before either is believed.
 
 \textbf{Implications for defence.} Three of our findings point at cheap
 countermeasures. The magnitude of the accumulator leaks in the requantisation,
@@ -1502,7 +1568,14 @@ that the distribution of parameter values interacts with attack cost in ways
 worth studying.
 
 \textbf{Limitations.} Profiling and attack were performed on the same physical
-device throughout. Template attacks are known to degrade across devices, so
+device throughout, and for the headline result on target~B they were also
+performed in the same measurement session. A second campaign of the same design
+captured nine days later, with the instrument reopened and its gain
+re-derived, differs from the attack traces by 6.7\% in mean amplitude at the
+attacked samples and recovers 8 of 40 weights where the first recovers 33; the
+affine recalibration restores it to 27 of 40. Session-to-session drift is
+therefore a first-order effect on this target, and it is not separated from
+campaign design by any measurement reported here. Template attacks are known to degrade across devices, so
 every figure here is an upper bound on what an adversary achieves with a
 different unit of the same product. On target~A, 91.1\% of activations are
 saturated, so the 99.98\% decision agreement is measured on a network that
@@ -1524,8 +1597,9 @@ parameters where product-based and model-based approaches fail, and that an
 unknown additive offset can be recovered jointly with the weight rather than
 assumed. On the smaller network the recovered parameters reproduce the original
 classifier on 99.98\% of random inputs, which meets the behavioural criterion
-for extraction. On the MNIST neuron we recover individual weights exactly from
-50 traces and characterise the interval over which profiling remains valid.
+for extraction. On the MNIST neuron we recover 732 of 784 weights exactly from a
+single flash of parameters of our own choosing, and we state precisely what
+such a campaign must still share with the victim.
 
 Practically, the secrecy of a deployed quantized model rests on physical access
 control rather than on storage protection, and the measurement cost we report is
