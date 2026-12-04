@@ -348,7 +348,9 @@ def bias_levels(center: int, span: int, blind: int = 0, step: int = 240,
 
 def bias_plan(target, index: int, biases: list[int], per_class: int, root: Path,
               tag: str, inputs: int, lo: int = -128, hi: int = 127,
-              seed: int = 0) -> list[Capture]:
+              seed: int = 0, link_index: int | None = None,
+              link_weight: int = 127, link_values=(), link_per_class: int = 35
+              ) -> list[Capture]:
     """One capture per flashed bias: unit weight at `index`, every other zero.
 
     Nothing of the victim is used. The weights are ours (a single 1), the image
@@ -367,12 +369,37 @@ def bias_plan(target, index: int, biases: list[int], per_class: int, root: Path,
     # reason; this plan supplies its own stimulus and so has to do it too.
     base = [q for q in range(lo, hi + 1) for _ in range(per_class)]
     weights = {i: (1 if i == index else 0) for i in range(inputs)}
+    # A second probed index with a LARGE weight, flashed alongside the unit one.
+    # Its 256-wide tile tells us nothing new, but `link_weight * q` reaches
+    # +-16129, so every flash emits keys that overlap DISTANT flashes directly.
+    # Without it the only overlaps are between neighbouring tiles, the per-flash
+    # offset has to be chained along them, and the estimate random-walks: at the
+    # measured residual that is ~40% of the signal by the end of 153 flashes.
+    # These links turn the chain into a star, so each offset is estimated against
+    # the whole campaign at once. Cost is 14 extra classes, about 12 s per flash.
+    link = []
+    if link_index is not None:
+        if link_index == index:
+            raise ValueError("the link index must differ from the probed index")
+        weights[link_index] = int(link_weight)
+        link = [q for q in link_values for _ in range(link_per_class)]
+        if not link:
+            raise ValueError("link_values is empty, so no link traces would be taken")
     plan = []
     for n, bias in enumerate(biases):
-        order = np.random.default_rng((seed, n)).permutation(len(base))
+        rng = np.random.default_rng((seed, n))
+        order = rng.permutation(len(base))
         plan.append(Capture(
             out=root / f"bias_{tag}" / f"b{bias}", traces=len(base), stage="profile",
             unit_id=(index,), flash={"weights": dict(weights), "bias": int(bias)},
             label=f"bias {bias:+d} at w[{index}] = 1",
             stimulus=tuple(int(base[i]) for i in order)))
+        if link:
+            lorder = rng.permutation(len(link))
+            plan.append(Capture(
+                out=root / f"bias_{tag}" / f"b{bias}_link", traces=len(link),
+                stage="profile", unit_id=(link_index,),
+                flash={"weights": dict(weights), "bias": int(bias)},
+                label=f"bias {bias:+d} link at w[{link_index}] = {link_weight}",
+                stimulus=tuple(int(link[i]) for i in lorder)))
     return plan

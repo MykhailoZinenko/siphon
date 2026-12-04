@@ -96,8 +96,17 @@ def reliability(traces, values, order, splits=8):
     return np.clip(2 * r / (1 + r), -1, 1)       # half-length -> full length
 
 
+SYMBOL = re.compile(r"^[0-9a-f]{6,8} <[^>]+>:")
+
+
 def codegen_differs(biases) -> bool:
-    """Rebuild at each bias and compare neuron_forward instruction for instruction."""
+    """Rebuild at each bias and compare neuron_forward's instruction sequence.
+
+    Scoped to the function by symbol: a regex that runs past it also picks up
+    every later function, and those move whenever the literal pool changes size,
+    which is not what we are asking about. The operands at `sub.w`/`subs` are
+    expected to differ - that is the bias. An extra instruction is not.
+    """
     from siphon.targets.husky_mnist import HuskyMNIST, FIRMWARE
     target = HuskyMNIST()
     listing = FIRMWARE / "network-CWHUSKY.lss"
@@ -105,8 +114,18 @@ def codegen_differs(biases) -> bool:
     for bias in biases:
         with target.flashed({"weights": {0: 1}, "bias": int(bias)}):
             target.build()
-            m = re.search(r"<neuron_forward>:\n(.*?)\n\n", listing.read_text(), re.S)
-            seen.append(m.group(1) if m else "")
+            out, inside = [], False
+            for line in listing.read_text().splitlines():
+                if SYMBOL.match(line):
+                    if inside:
+                        break
+                    inside = "<neuron_forward>:" in line
+                    continue
+                if inside:
+                    parts = line.split("\t")
+                    if len(parts) >= 3:
+                        out.append(parts[2].strip().split()[0])
+            seen.append("|".join(out))
     return len(set(seen)) > 1
 
 
