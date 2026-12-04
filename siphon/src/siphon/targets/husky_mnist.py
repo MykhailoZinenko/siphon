@@ -222,6 +222,24 @@ class HuskyMNIST:
                   for x in xs]
         return probes, Stimuli(x=xs, payload=[(index,)] * count)
 
+    def probes_for(self, unit, qs):
+        """Probes for an explicit stimulus set, instead of drawing from HOT_SPOT.
+
+        The bias sweep needs contiguous `q` (see capture_plan.bias_plan), which
+        `probes()` cannot produce: its geometric set exists to keep the template
+        classes populated when the key is a PRODUCT, and a contiguous set would
+        give 256 classes of two traces each. Keyed on the SUM at unit weight the
+        classes are `q + b`, so contiguous is exactly right and the repetition
+        count is the campaign's choice.
+        """
+        index, = unit.id
+        payload = bytes((index & 0xFF, (index >> 8) & 0xFF))
+        xs = [int(q) for q in qs]
+        if any(q < -128 or q > 127 for q in xs):
+            raise ValueError(f"stimulus outside int8: {min(xs)}..{max(xs)}")
+        probes = [Probe(scmd=q & 0xFF, payload=payload) for q in xs]
+        return probes, Stimuli(x=xs, payload=[(index,)] * len(xs))
+
     # --- leak structure -------------------------------------------------
     def regions(self, unit) -> Region:
         """Iterations from this index onward: before it, q is not yet in acc."""

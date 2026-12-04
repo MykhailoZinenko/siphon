@@ -1132,7 +1132,7 @@ def show_cmd(what: str = typer.Argument("status", help="status | setups | units 
 
 @app.command("capture")
 def capture_cmd(
-    stage: str = typer.Argument(..., help="profile | attack | spread"),
+    stage: str = typer.Argument(..., help="profile | attack | spread | bias"),
     units: str = typer.Option("0", "--units", help="e.g. 0 | 0,1,61 | :32 | all"),
     traces: int = typer.Option(500, "--traces"),
     values: str = typer.Option("0:127", "--values",
@@ -1157,6 +1157,20 @@ def capture_cmd(
                              help="spread only: confine the covering weight set "
                                   "to the first N indices, leaving the rest of "
                                   "the loop as legal points for all of them"),
+    per_class: int = typer.Option(35, "--per-class",
+                                  help="bias only: traces per accumulator value. "
+                                       "35 is the measured floor on this target"),
+    bias_span: int = typer.Option(16256, "--bias-span",
+                                  help="bias only: half-width the probes need, "
+                                       "max|w|*max|q| (128*127 for HOT_SPOT)"),
+    bias_step: int = typer.Option(240, "--bias-step",
+                                  help="bias only: spacing between flashed biases. "
+                                       "Must be < 256 so consecutive tiles OVERLAP; "
+                                       "the shared values are what measures each "
+                                       "flash's own DC offset"),
+    bias_blind: int = typer.Option(2048, "--bias-blind",
+                                   help="bias only: extra margin, so the victim's "
+                                        "bias is searched rather than pinned"),
     setup_name: str = typer.Option(None, "--setup"),
 ):
     """Capture traces from the device: `profile` flashes known weights, `attack` does not."""
@@ -1218,8 +1232,20 @@ def capture_cmd(
             chosen = [u for u in target.units() if u.id[0] in wanted]
         plan = capture_plan.spread_plan(target, chosen, traces, setup.data_root,
                                         weights, tag)
+    elif stage == "bias":
+        # The bias is SWEPT and becomes part of the hypothesis, so the campaign
+        # uses nothing of the victim: our weights (a single 1), our zero image,
+        # our bias. See capture_plan.bias_plan.
+        if len(chosen) != 1:
+            raise typer.BadParameter("the bias sweep profiles one index at a time")
+        index = chosen[0].id[0]
+        center = target.truth()["corrected_bias"] if context == "target" else 0
+        levels = capture_plan.bias_levels(center, bias_span, bias_blind, bias_step)
+        plan = capture_plan.bias_plan(target, index, levels, per_class,
+                                      setup.data_root, tag,
+                                      inputs=len(target.units()))
     else:
-        raise typer.BadParameter("stage must be 'profile', 'attack' or 'spread'")
+        raise typer.BadParameter("stage must be 'profile', 'attack', 'spread' or 'bias'")
 
     with ui.Session(f"capture {stage}",
                     subtitle=[f"{setup.name}: {setup.device} / {setup.target}",

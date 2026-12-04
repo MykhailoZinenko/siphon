@@ -1,0 +1,25 @@
+# Same device and target as `mnist`, cropped to the post-loop region.
+#
+# The loop ends at absolute sample 28472: it starts at 248 and runs 784
+# iterations at 36 samples each (248 + 784*36 = 28472), and the 36-sample
+# periodicity in the leakage stops exactly there. CLAUDE.md's "the loop runs to
+# about 27000" is wrong; the post-loop work is 220 samples, not ~1700.
+#
+# That boundary is what this setup exists for. In-loop points carry `acc` before
+# the bias is added, so they cannot see a swept bias at all (measured: across-bias
+# curve correlation -0.003). Post-loop points carry `acc + bias`, and there the
+# same curves agree at a disattenuated 0.95. A bias-swept campaign must therefore
+# keep its points above 28472, and cropping to [28300, 28900) both holds that
+# region and keeps a 144-flash campaign to 3.1 GB instead of 150 GB.
+#
+# Verified against the board: a 42-trace capture at offset 28300 correlates
+# 0.9939 at lag 0 with `attack_i0` columns 28300.., and 0.51/0.41 at lag -+1.
+name: mnist-postloop
+device: husky
+target: husky_mnist
+method: templates-sum
+data: data
+params:
+  device:
+    samples: 600
+    offset: 28300

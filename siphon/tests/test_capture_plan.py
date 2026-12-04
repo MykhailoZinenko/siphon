@@ -226,3 +226,95 @@ def test_profile_returns_values_in_order(tmp_path):
         _write_capture(tmp_path / "profile_i0" / f"w{value}", flashed=value)
     values, traces, inputs = dataset.load_profile(tmp_path, 0)
     assert values == [0, 3, 7] and len(traces) == len(inputs) == 3
+
+
+# -------------------------------------------------------------- bias sweep ---
+
+def test_bias_levels_tile_the_needed_range_with_no_holes():
+    """A hole is a value no template covers, and the gate drops it silently."""
+    levels = capture_plan.bias_levels(-82631, 16256, 2048)
+    covered = set()
+    for b in levels:
+        covered |= set(range(b - 128, b + 128))
+    needed = set(range(-82631 - 16256, -82631 + 16257))
+    assert not needed - covered
+    # tiles must OVERLAP, not merely abut: the shared values are the only way to
+    # put each flash's own DC offset on a common scale
+    assert sorted(levels)[1] - sorted(levels)[0] < 256
+
+
+def test_bias_levels_refuse_disjoint_tiles():
+    """step == width abuts the tiles, which hides the per-flash offset."""
+    with pytest.raises(ValueError, match="DISJOINT"):
+        capture_plan.bias_levels(0, 1000, 0, step=256)
+    with pytest.raises(ValueError, match="holes"):
+        capture_plan.bias_levels(0, 1000, 0, step=300)
+
+
+def test_bias_levels_without_blind_margin_still_cover_the_probe_reach():
+    levels = capture_plan.bias_levels(0, 512, 0)
+    covered = set()
+    for b in levels:
+        covered |= set(range(b - 128, b + 128))
+    assert not set(range(-512, 513)) - covered
+
+
+def test_bias_plan_flashes_a_unit_weight_and_zeros_the_rest(tmp_path):
+    plan = capture_plan.bias_plan(None, 3, [-100, 156], per_class=2,
+                                  root=tmp_path, tag="t", inputs=8)
+    assert len(plan) == 2
+    weights = plan[0].flash["weights"]
+    assert weights[3] == 1 and all(v == 0 for i, v in weights.items() if i != 3)
+    assert [c.flash["bias"] for c in plan] == [-100, 156]
+    assert len({c.firmware_key for c in plan}) == 2        # a flash each
+
+
+def test_bias_plan_stimulus_is_contiguous_and_repeated(tmp_path):
+    """Contiguous q is the whole point: at unit weight it tiles acc with no holes."""
+    plan = capture_plan.bias_plan(None, 0, [0], per_class=3, root=tmp_path,
+                                  tag="t", inputs=4, lo=-2, hi=1)
+    assert sorted(plan[0].stimulus) == [-2, -2, -2, -1, -1, -1, 0, 0, 0, 1, 1, 1]
+    assert plan[0].traces == 12
+
+
+def test_bias_plan_shuffles_the_stimulus(tmp_path):
+    """Ascending q makes trace index monotone in the value, so measurement drift
+    becomes a smooth fake leak and resets per capture - it looked exactly like a
+    per-flash DC offset at the tile seams."""
+    plan = capture_plan.bias_plan(None, 0, [0, 240], per_class=4, root=tmp_path,
+                                  tag="t", inputs=4, lo=-8, hi=7)
+    for capture in plan:
+        assert list(capture.stimulus) != sorted(capture.stimulus)
+    # and a different order per capture, so drift cannot line up across flashes
+    assert plan[0].stimulus != plan[1].stimulus
+
+
+def test_firmware_key_survives_a_non_dict_flash_entry(tmp_path):
+    """`bias` is an int, not a map; grouping used to assume every value was a dict."""
+    plan = capture_plan.bias_plan(None, 0, [-7], per_class=1, root=tmp_path,
+                                  tag="t", inputs=2)
+    assert plan[0].firmware_key                            # does not raise
+
+
+def test_resume_refuses_a_capture_taken_at_another_bias(unit, tmp_path):
+    """Matching on weights alone would skip a capture flashed at a different bias."""
+    plan = capture_plan.bias_plan(None, 0, [-100], per_class=1, root=tmp_path,
+                                  tag="t", inputs=2)
+    folder = plan[0].out
+    folder.mkdir(parents=True)
+    np.save(folder / "traces.npy", np.zeros((2, 4), dtype=np.float32))
+    (folder / "inputs.txt").write_text("0\n1\n")
+    Stamp(setup="t", device="husky", target="husky_mnist", stage="profile",
+          firmware="f", samples=4, traces=2,
+          extra={"unit": [0], "flash": {"weights": {"0": 1, "1": 0},
+                                        "bias": -999}}).write(folder)
+    with pytest.raises(RuntimeError, match="bias"):
+        capture_plan.run(plan, None, None, "s", _Reporter(), resume=True)
+
+
+def test_probes_for_rejects_a_stimulus_outside_int8():
+    from siphon.targets.husky_mnist import HuskyMNIST
+    target = HuskyMNIST()
+    u = target.units()[0]
+    with pytest.raises(ValueError, match="int8"):
+        target.probes_for(u, [0, 200])

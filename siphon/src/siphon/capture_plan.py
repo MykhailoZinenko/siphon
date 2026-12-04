@@ -28,11 +28,18 @@ class Capture:
     unit_id: tuple[int, ...]
     flash: dict                       # assignment for target.flashed(); {} = pristine
     label: str = ""
+    # Explicit probe values, when the campaign needs a stimulus set the target's
+    # own `probes()` would not produce. The bias sweep needs CONTIGUOUS q: at
+    # unit weight the post-loop value is `q + b`, so a contiguous q tiles the
+    # accumulator with no holes, which the geometric HOT_SPOT cannot do (its
+    # product lattice is 4.6% dense, and a bias offset of one drops the scorable
+    # hypothesis set from 256 to 5).
+    stimulus: tuple[int, ...] | None = None
 
     @property
     def firmware_key(self) -> tuple:
         """Captures sharing this need only one flash."""
-        return tuple(sorted((k, tuple(sorted(v.items())))
+        return tuple(sorted((k, tuple(sorted(v.items())) if isinstance(v, dict) else v)
                             for k, v in self.flash.items()))
 
 
@@ -171,6 +178,16 @@ def run(plan: list[Capture], device, target, setup_name: str, reporter,
             raise RuntimeError(
                 f"{capture.out} holds traces flashed with {got}, not {want}; "
                 f"move it aside rather than resuming over it")
+        # The post-loop constants are part of what was flashed too. A bias-swept
+        # campaign resumed against a stamp that only matched on weights would
+        # happily skip a capture taken at a DIFFERENT bias.
+        for key in ("bias", "requant_q31", "requant_shift"):
+            if key in capture.flash:
+                on_disk = stamp.extra.get("flash", {}).get(key)
+                if on_disk is None or int(on_disk) != int(capture.flash[key]):
+                    raise RuntimeError(
+                        f"{capture.out} holds traces flashed with {key}={on_disk}, "
+                        f"not {capture.flash[key]}; move it aside")
         done.append(capture)
     if done:
         reporter.detail(f"resuming: {len(done)} capture(s) already on disk, skipped")
@@ -215,7 +232,13 @@ def _collect(item: Capture, capture_one, target, device, firmware: str,
 
     unit = Unit(id=item.unit_id, label=f"w[{item.unit_id[0]}]",
                 hypotheses=target.hypotheses)
-    probes, stimuli = target.probes(unit, item.traces, rng)
+    if item.stimulus is not None:
+        probes, stimuli = target.probes_for(unit, item.stimulus)
+        if len(probes) != item.traces:
+            raise RuntimeError(f"{item.out}: stimulus gives {len(probes)} probes, "
+                               f"plan says {item.traces} traces")
+    else:
+        probes, stimuli = target.probes(unit, item.traces, rng)
     item.out.mkdir(parents=True, exist_ok=True)
 
     # One float32 .npy per capture, not one text file per trace. The CW-Lite
@@ -256,5 +279,100 @@ def _collect(item: Capture, capture_one, target, device, firmware: str,
                  # only comparable to a full one through this number, so it is
                  # recorded rather than remembered.
                  "offset": int(getattr(device, "offset", 0) or 0),
-                 "flash": {k: dict(v) for k, v in item.flash.items()}},
+                 # Weight/input maps are dicts; the post-loop constants
+                 # (bias, requant) are plain ints, so this cannot assume
+                 # a dict - it crashed the first swept-bias flash.
+                 "flash": {k: (dict(v) if isinstance(v, dict) else v)
+                           for k, v in item.flash.items()}},
           ).write(item.out)
+
+
+# --------------------------------------------------------------- bias sweep ---
+#
+# Why this campaign exists. The 93.4% MNIST result uses none of the victim's
+# weights and none of its inputs, but the points that carry the accumulator's
+# MAGNITUDE sit after the loop, where `acc + bias` has already been formed and
+# the Q31 requantisation applied. So the templates were keyed on `w*q` and
+# silently assumed the victim's bias.
+#
+# notes/29 solved exactly this on the CW-Lite: profile with the bias SWEPT, key
+# the templates on the SUM, and make the hypothesis the pair (weight, bias).
+# Two measurements fix the design here:
+#
+#   * The product lattice is useless for it. `w*q` over -128..127 x HOT_SPOT is
+#     1507 values in a 32513-wide range (4.6%), and at a bias offset of ONE only
+#     5 of 256 hypotheses keep enough coverage. A grid of spread campaigns buys
+#     nothing away from offset 0.
+#   * Contiguous `q` at unit weight tiles with no holes. With every other weight
+#     zero and the inputs zeroed, the post-loop value is exactly `q + b`, so one
+#     flash covers the 256 contiguous values [b-128, b+127] and flashes stepped
+#     by 256 tile any range.
+#
+# The premise was measured before any of this ran (siphon/analysis/
+# bias_premise_check.py): at post-loop samples the leakage-vs-value curves of two
+# different flashed biases agree at a disattenuated correlation of 0.95, while
+# in-loop they agree at 0.00 - which is the control, since in-loop points carry
+# `acc` before the bias is added.
+
+def bias_levels(center: int, span: int, blind: int = 0, step: int = 240,
+                width: int = 256) -> list[int]:
+    """Flashed biases whose 256-wide tiles cover `center` +- (span + blind).
+
+    `span` is the half-width the probes themselves need: with |q| <= Q and
+    |w| <= 128 the keys `w*q + b` reach +-128*Q from b. `blind` is extra margin,
+    and it is what makes the victim's bias SEARCHED rather than pinned - without
+    it only b = center keeps full coverage for the largest |w|.
+    """
+    reach = span + blind
+    # `center - reach .. center + reach` INCLUSIVE is 2*reach + 1 values; sizing
+    # for 2*reach leaves the top end uncovered, and an uncovered value is a
+    # missing template class the coverage gate drops without saying so.
+    #
+    # `step` is deliberately SMALLER than the 256-wide tile one flash produces,
+    # so consecutive tiles OVERLAP by `width - step` values. That overlap is not
+    # redundancy: each flash carries its own DC offset at the leak point (a step
+    # of 0.32 at a tile seam against 0.005 between adjacent values, |z| ~ 35),
+    # and the shared values are the only way to measure it and put every flash
+    # on one scale. With disjoint tiles the offset is unmeasurable and the
+    # templates of different flashes are not comparable.
+    if step > width:
+        raise ValueError(f"step {step} exceeds tile width {width}: tiles would "
+                         f"leave holes")
+    if step == width:
+        raise ValueError("step == width gives adjacent but DISJOINT tiles, so "
+                         "the per-flash offset cannot be measured; use step < width")
+    count = max(2, -(-(2 * reach + 1 - width) // step) + 1)
+    lo = center - (width + (count - 1) * step) // 2
+    return [lo + width // 2 + step * k for k in range(count)]
+
+
+def bias_plan(target, index: int, biases: list[int], per_class: int, root: Path,
+              tag: str, inputs: int, lo: int = -128, hi: int = 127,
+              seed: int = 0) -> list[Capture]:
+    """One capture per flashed bias: unit weight at `index`, every other zero.
+
+    Nothing of the victim is used. The weights are ours (a single 1), the image
+    is zero on both sides, and the bias is ours and swept - it is the quantity
+    being recovered, so flashing the victim's would be the circularity this
+    campaign exists to remove.
+    """
+    # The stimulus order is SHUFFLED, per capture. In ascending order the trace
+    # index is monotone in q, so any slow drift in the measurement becomes a
+    # smooth function of the accumulator value - indistinguishable from the leak,
+    # and it resets at every capture, which looks exactly like a per-flash offset
+    # at the tile seams. Measured before this was fixed: adjacent-value steps of
+    # 0.005 against a per-value noise level of ~0.010, i.e. the curve was far
+    # smoother than the noise allows, and a 0.32 step at the seam. Shuffling
+    # turns drift back into noise. `target.probes()` randomises for the same
+    # reason; this plan supplies its own stimulus and so has to do it too.
+    base = [q for q in range(lo, hi + 1) for _ in range(per_class)]
+    weights = {i: (1 if i == index else 0) for i in range(inputs)}
+    plan = []
+    for n, bias in enumerate(biases):
+        order = np.random.default_rng((seed, n)).permutation(len(base))
+        plan.append(Capture(
+            out=root / f"bias_{tag}" / f"b{bias}", traces=len(base), stage="profile",
+            unit_id=(index,), flash={"weights": dict(weights), "bias": int(bias)},
+            label=f"bias {bias:+d} at w[{index}] = 1",
+            stimulus=tuple(int(base[i]) for i in order)))
+    return plan
