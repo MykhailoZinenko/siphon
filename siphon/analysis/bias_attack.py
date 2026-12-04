@@ -276,6 +276,21 @@ def align(observations, n_captures: int):
     return d, curve, rms, int(len(sharing)), int(n_obs)
 
 
+def resample_within(qs: np.ndarray, seed: int) -> np.ndarray:
+    """Row indices of a bootstrap taken WITHIN each stimulus value.
+
+    Resampling the pooled traces would let a draw lose a stimulus value
+    outright, which changes the hypothesis set (a value fewer is a template
+    class fewer, so coverage gating moves) rather than the evidence. Drawing
+    inside each value keeps the campaign's stimulus design exactly and varies
+    only which traces carry it.
+    """
+    rng = np.random.default_rng(seed)
+    return np.concatenate([rng.choice(np.flatnonzero(qs == v),
+                                      int((qs == v).sum()), replace=True)
+                           for v in np.unique(qs)])
+
+
 def score_with_offset(model, acol, aqs, wrange, candidates, value_of,
                       fit: bool, min_values: int = 2):
     """Score (weight, bias) with ONE fitted level offset per point, or none.
@@ -368,6 +383,20 @@ def main():
                          "case there is - the accumulator barely moves - so a "
                          "unit-weight self-test says nothing about a victim "
                          "weight of 17.")
+    ap.add_argument("--resample", type=int, default=0, metavar="SEED",
+                    help="bootstrap the ATTACK traces with this seed, to test "
+                         "whether an answer survives resampling. Three times "
+                         "on this project a cherry-picked configuration looked "
+                         "like progress and dissolved under resampling, so no "
+                         "single configuration is believed without it.")
+    ap.add_argument("--fix-bias", type=int, default=0, metavar="B",
+                    help="DIAGNOSTIC: score the weight with the bias GIVEN as "
+                         "B instead of searched. This is the notes/27 setting "
+                         "- a campaign that carries the victim's bias - and it "
+                         "separates two failures that look alike: a weight the "
+                         "templates cannot resolve, and a weight the free bias "
+                         "grid absorbs. Pass the truth to answer the first "
+                         "question; it is NOT a blind attack.")
     ap.add_argument("--wmax", type=int, default=128,
                     help="POWER TEST: restrict the weight hypotheses to "
                          "|w| <= this. It also shrinks the bias grid's reach to "
@@ -547,6 +576,11 @@ def main():
         acol, aqs = acol[keep], aqs[keep]
     if args.traces:
         acol, aqs = acol[:args.traces], aqs[:args.traces]
+    if args.resample:
+        rows = resample_within(aqs, args.resample)
+        acol, aqs = acol[rows], aqs[rows]
+        print(f"RESAMPLED attack traces, seed {args.resample} "
+              f"(within stimulus value, with replacement)")
     print(f"attack: {len(aqs)} traces, q = {sorted(set(aqs.tolist()))}")
 
     # ---- the bias grid ----------------------------------------------------
@@ -563,6 +597,13 @@ def main():
     candidates = [b for b in range(lo_b, hi_b + 1)]
     print(f"dense (unit-weight) coverage: [{min(dense)}, {max(dense)}], "
           f"reach {reach}")
+    if args.fix_bias:
+        if args.fix_bias not in candidates:
+            print(f"   NOTE: --fix-bias {args.fix_bias} lies outside the "
+                  f"tiling's own grid [{lo_b}, {hi_b}]")
+        candidates = [args.fix_bias]
+        print(f"BIAS GIVEN, not searched: {args.fix_bias} "
+              f"(diagnostic, not a blind attack)")
     print(f"bias candidates: {len(candidates)}"
           + (f"  [{candidates[0]}, {candidates[-1]}]" if candidates else ""))
     if not candidates:
