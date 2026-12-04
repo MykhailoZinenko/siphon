@@ -261,12 +261,55 @@ def test_bias_levels_without_blind_margin_still_cover_the_probe_reach():
 
 def test_bias_plan_flashes_a_unit_weight_and_zeros_the_rest(tmp_path):
     plan = capture_plan.bias_plan(None, 3, [-100, 156], per_class=2,
-                                  root=tmp_path, tag="t", inputs=8)
+                                  root=tmp_path, tag="t", inputs=8,
+                                  filler="zero")
     assert len(plan) == 2
     weights = plan[0].flash["weights"]
     assert weights[3] == 1 and all(v == 0 for i, v in weights.items() if i != 3)
     assert [c.flash["bias"] for c in plan] == [-100, 156]
     assert len({c.firmware_key for c in plan}) == 2        # a flash each
+
+
+def test_bias_plan_fills_the_other_weights_densely_by_default(tmp_path):
+    """The pilot's campaign zeroed 782 of 784 and recovered nothing (rank 162),
+    while every dense campaign on disk recovers. With the inputs zeroed the
+    accumulator does not depend on those weights at all, but the loop loads
+    them on every inference and the post-loop points sit on top of that."""
+    plan = capture_plan.bias_plan(None, 3, [-100], per_class=2, root=tmp_path,
+                                  tag="t", inputs=64)
+    weights = plan[0].flash["weights"]
+    assert weights[3] == 1
+    nonzero = sum(1 for i, v in weights.items() if i != 3 and v != 0)
+    assert nonzero > 50                       # dense, not an empty loop
+    assert all(-128 <= v <= 127 for v in weights.values())
+
+
+def test_bias_plan_filler_is_one_fixed_set_across_flashes(tmp_path):
+    """Varying it per flash would swap the context confound for a per-flash one,
+    which is exactly what the alignment fit cannot absorb. spread7 used one set
+    for all 512 captures."""
+    plan = capture_plan.bias_plan(None, 0, [-100, 156, 412], per_class=2,
+                                  root=tmp_path, tag="t", inputs=32)
+    sets = {tuple(sorted(c.flash["weights"].items())) for c in plan}
+    assert len(sets) == 1
+    # and the flashes still differ, by the bias alone
+    assert len({c.firmware_key for c in plan}) == 3
+
+
+def test_bias_plan_filler_does_not_touch_the_probed_or_link_index(tmp_path):
+    plan = capture_plan.bias_plan(None, 0, [-100], per_class=2, root=tmp_path,
+                                  tag="t", inputs=32, link_index=5,
+                                  link_weight=127, link_values=(1, -1),
+                                  link_per_class=2)
+    for capture in plan:
+        assert capture.flash["weights"][0] == 1
+        assert capture.flash["weights"][5] == 127
+
+
+def test_bias_plan_rejects_an_unknown_filler(tmp_path):
+    with pytest.raises(ValueError, match="filler"):
+        capture_plan.bias_plan(None, 0, [0], per_class=1, root=tmp_path,
+                               tag="t", inputs=4, filler="victim")
 
 
 def test_bias_plan_stimulus_is_contiguous_and_repeated(tmp_path):
@@ -299,7 +342,7 @@ def test_firmware_key_survives_a_non_dict_flash_entry(tmp_path):
 def test_resume_refuses_a_capture_taken_at_another_bias(unit, tmp_path):
     """Matching on weights alone would skip a capture flashed at a different bias."""
     plan = capture_plan.bias_plan(None, 0, [-100], per_class=1, root=tmp_path,
-                                  tag="t", inputs=2)
+                                  tag="t", inputs=2, filler="zero")
     folder = plan[0].out
     folder.mkdir(parents=True)
     np.save(folder / "traces.npy", np.zeros((2, 4), dtype=np.float32))

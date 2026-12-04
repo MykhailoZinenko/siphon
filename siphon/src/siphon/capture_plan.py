@@ -410,15 +410,36 @@ def blocked_levels(center: int, reach: int, per_block: int = 2,
 def bias_plan(target, index: int, biases: list[int], per_class: int, root: Path,
               tag: str, inputs: int, lo: int = -128, hi: int = 127,
               seed: int = 0, link_index: int | None = None,
-              link_weight: int = 127, link_values=(), link_per_class: int = 35
-              ) -> list[Capture]:
-    """One capture per flashed bias: unit weight at `index`, every other zero.
+              link_weight: int = 127, link_values=(), link_per_class: int = 35,
+              filler: str = "random") -> list[Capture]:
+    """One capture per flashed bias: unit weight at `index`, the rest `filler`.
 
-    Nothing of the victim is used. The weights are ours (a single 1), the image
-    is zero on both sides, and the bias is ours and swept - it is the quantity
-    being recovered, so flashing the victim's would be the circularity this
-    campaign exists to remove.
+    Nothing of the victim is used. The weights are ours, the image is zero on
+    both sides, and the bias is ours and swept - it is the quantity being
+    recovered, so flashing the victim's would be the circularity this campaign
+    exists to remove.
+
+    `filler` decides what the OTHER 782 weights hold, and the pilot says it
+    decides whether the campaign works at all. With the inputs zeroed,
+    `acc = w[index] * q + bias` whatever those weights are, so every template
+    key and every label is identical either way - but the loop still LOADS all
+    784 of them on every inference, and that is what the post-loop samples sit
+    on top of. Across every MNIST campaign on disk the dense ones recover and
+    the empty ones do not:
+
+        victim's own 783 (dense)            w[0] rank 1
+        spread7, 781 of 784 nonzero         93.4% of 784 weights
+        mid11, 782 nonzero                  works after the refit
+        clone500, all 784 zero              w[0] rank 3
+        bias pilot, 2 nonzero of 784        w[0] rank 162
+
+    So "zero" reproduces the clone-profiling wall of notes/24 for a reason that
+    has nothing to do with the bias. The set is FIXED across flashes, as
+    spread7's was: varying it per flash would trade the context for a new
+    per-flash confound, which is the one thing the alignment fit cannot absorb.
     """
+    if filler not in ("zero", "random"):
+        raise ValueError("filler must be 'zero' or 'random'")
     # The stimulus order is SHUFFLED, per capture. In ascending order the trace
     # index is monotone in q, so any slow drift in the measurement becomes a
     # smooth function of the accumulator value - indistinguishable from the leak,
@@ -429,7 +450,14 @@ def bias_plan(target, index: int, biases: list[int], per_class: int, root: Path,
     # turns drift back into noise. `target.probes()` randomises for the same
     # reason; this plan supplies its own stimulus and so has to do it too.
     base = [q for q in range(lo, hi + 1) for _ in range(per_class)]
-    weights = {i: (1 if i == index else 0) for i in range(inputs)}
+    if filler == "random":
+        # One draw, reused by every flash. Seeded off the campaign seed so the
+        # set is recorded by the plan and reproducible from the stamp.
+        fill = np.random.default_rng([seed, 0xB1A5]).integers(
+            lo, hi + 1, inputs)
+        weights = {i: (1 if i == index else int(fill[i])) for i in range(inputs)}
+    else:
+        weights = {i: (1 if i == index else 0) for i in range(inputs)}
     # A second probed index with a LARGE weight, flashed alongside the unit one.
     # Its 256-wide tile tells us nothing new, but `link_weight * q` reaches
     # +-16129, so every flash emits keys that overlap DISTANT flashes directly.

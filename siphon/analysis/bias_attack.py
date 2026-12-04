@@ -101,7 +101,7 @@ def find_captures(root: Path, tag: str):
     return found
 
 
-def align(observations, n_captures: int):
+def align_dense(observations, n_captures: int):
     """Split per-capture level from the shared leakage curve, per point.
 
     Observations are (capture, value, mean, count) at one sample. The model is
@@ -167,6 +167,163 @@ def align(observations, n_captures: int):
     return offsets, curve, rms, int(len(sharing)), int(mask.sum())
 
 
+
+def align(observations, n_captures: int):
+    """Split per-capture level from the shared leakage curve, per point.
+
+    Same weighted least-squares fit as `align_dense` - mean[k, v] = g(v) + d[k]
+    with d[0] = 0 as the gauge - solved in closed form instead of by a dense
+    SVD. The curve has one free parameter per accumulator value, so with 4714
+    values the dense design matrix is ~9700 x 4749 and `matrix_rank` plus
+    `lstsq` cost about fifteen minutes of BLAS PER POINT: a six-point scoring
+    run spent 1.5 h before printing anything.
+
+    Profiling g out analytically leaves normal equations in the offsets alone,
+    whose matrix is a GRAPH LAPLACIAN over flashes with edge weight
+    sum_v n[k,v] n[l,v] / N[v] - the same object `analysis/bias_design.py`
+    already uses to predict identifiability before board time. It is
+    n_captures x n_captures, i.e. 18 x 18 here, so the solve is instant and
+    identifiability is a component count rather than a rank of a 4749-column
+    matrix. Counting components is also the stricter test: a chain of weakly
+    joined pairs has a Fiedler value below any fixed tolerance but is still
+    connected, and conversely a numerically borderline rank can hide a genuine
+    split.
+
+    Checked against `align_dense` on the pilot campaign and on synthetic
+    designs: offsets and residual agree to ~1e-12, and the rank refusal fires
+    on exactly the same designs. See scratchpad/align_check.py.
+    """
+    # Aggregate duplicate (flash, value) rows: two captures of the same flash
+    # (its contiguous tile and its link probe) can reach the same accumulator
+    # value, and they are one unknown.
+    agg = {}
+    for k, v, mean, count in observations:
+        s, c = agg.get((k, v), (0.0, 0.0))
+        agg[(k, v)] = (s + mean * count, c + count)
+    keys = list(agg)
+    ks = np.array([k for k, _ in keys], dtype=np.int64)
+    values = sorted({v for _, v in keys})
+    index = {v: i for i, v in enumerate(values)}
+    vi = np.array([index[v] for _, v in keys], dtype=np.int64)
+    n = np.array([agg[key][1] for key in keys], dtype=float)
+    y = np.array([agg[key][0] for key in keys], dtype=float) / n
+
+    nv = np.bincount(vi, weights=n, minlength=len(values))
+    p = n / nv[vi]
+    sy = np.bincount(vi, weights=n * y, minlength=len(values))
+    rhs = (np.bincount(ks, weights=n * y, minlength=n_captures)
+           - np.bincount(ks, weights=p * sy[vi], minlength=n_captures))
+
+    L = np.zeros((n_captures, n_captures))
+    order = np.argsort(vi, kind="stable")
+    bounds = np.searchsorted(vi[order], np.arange(len(values) + 1))
+    for i in range(len(values)):
+        idx = order[bounds[i]:bounds[i + 1]]
+        if len(idx) == 0:
+            continue
+        nn, kk = n[idx], ks[idx]
+        L[kk, kk] += nn
+        np.add.at(L, (kk[:, None], kk[None, :]), -np.outer(nn, nn) / nv[i])
+
+    # Connectivity, by union-find over the Laplacian's off-diagonal support.
+    # This is the check that the pilot needed and the dense rank test got
+    # right only by accident: nine flashes sharing not one value gave rank
+    # 2412 of 2420, deficiency exactly 8 - one per free offset.
+    parent = list(range(n_captures))
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+    for a, b in zip(*np.nonzero(~np.isclose(L, 0.0))):
+        if a != b:
+            ra, rb = find(int(a)), find(int(b))
+            if ra != rb:
+                parent[ra] = rb
+    components = len({find(a) for a in range(n_captures)})
+    if components > 1:
+        raise SystemExit(
+            f"alignment is UNDERDETERMINED: the flashes fall into "
+            f"{components} groups that share no accumulator value, so "
+            f"{components - 1} of the per-flash levels are free. The captures "
+            f"do not share enough accumulator values to separate per-flash "
+            f"level from the shared curve. Give the flashes overlapping tiles "
+            f"or link probes whose weight divides the bias step.")
+
+    d = np.zeros(n_captures)
+    if n_captures > 1:
+        d[1:] = np.linalg.solve(L[1:, 1:], rhs[1:])
+    curve_arr = (sy - np.bincount(vi, weights=n * d[ks],
+                                  minlength=len(values))) / nv
+    curve = dict(zip(values, curve_arr))
+
+    # Goodness of fit on the SHARED values only, over the ORIGINAL rows. The
+    # model has one free g(v) per value, so at a value only one flash reaches
+    # it fits exactly and tells us nothing: averaging over all values dilutes
+    # the residual towards zero and reports a 2e-5 "fit" for a model that was
+    # never tested.
+    seen = {}
+    for k, v, _, _ in observations:
+        seen.setdefault(v, set()).add(k)
+    sharing = {v for v, kk in seen.items() if len(kk) > 1}
+    num = den = 0.0
+    for k, v, mean, count in observations:
+        if v in sharing:
+            num += count * (curve[v] + d[k] - mean) ** 2
+            den += count
+    rms = float(np.sqrt(num / den)) if den else float("nan")
+    n_obs = sum(1 for _, v, _, _ in observations if v in sharing)
+    return d, curve, rms, int(len(sharing)), int(n_obs)
+
+
+def score_with_offset(model, acol, aqs, wrange, candidates, value_of,
+                      fit: bool, min_values: int = 2):
+    """Score (weight, bias) with ONE fitted level offset per point, or none.
+
+    Measured on the pilot (scratchpad/transfer.py): at matched accumulator value
+    the campaign and the attack flash sit at different levels - up to 0.0100 at
+    sample 28492 against a signal of 0.005 - while the value-DEPENDENT part of
+    that difference is only ~0.001-0.002 once both sides' class-mean noise is
+    taken out. So the difference is mostly one constant per point, the scorer
+    used to assume it was zero, and a small |w| could absorb part of it by
+    sliding the bias. That is why w = 0 won, and won harder as points were added.
+
+    The offset is a property of the attack flash, not of the hypothesis, so it is
+    a profile-likelihood nuisance: with a covariance shared by every template the
+    minimiser is just the count-weighted mean residual, whatever the covariance
+    is. Unlike the spread7 accumulator-offset fit this one cannot change which
+    template classes a hypothesis needs, so it cannot buy coverage.
+
+    One hypothesis is lost: `w = 0` maps every stimulus to a single accumulator
+    value, so a free offset fits it EXACTLY and it would always win. A hypothesis
+    predicting no variation across stimulus is untestable once the level is free,
+    so it is excluded rather than scored - and that is a real limitation to
+    report, not a trick: this scorer cannot recover a zero weight.
+    """
+    inv = next(iter(model.values())).inverse
+    uq, inverse = np.unique(aqs, return_inverse=True)
+    sums = np.zeros((len(uq), acol.shape[1]))
+    np.add.at(sums, inverse, acol)
+    counts = np.bincount(inverse, minlength=len(uq)).astype(float)
+    means = sums / counts[:, None]
+
+    out, gated = {}, 0
+    for w in wrange:
+        for b in candidates:
+            vals = [int(value_of(w, int(q), b)) for q in uq]
+            if any(v not in model for v in vals):
+                gated += 1
+                continue
+            if len(set(vals)) < min_values:
+                gated += 1
+                continue
+            d = means - np.stack([model[v].mean for v in vals])
+            if fit:
+                d = d - (counts[:, None] * d).sum(0) / counts.sum()
+            quad = np.einsum("vi,ij,vj->v", d, inv, d)
+            out[(w, b)] = float(-0.5 * (counts * quad).sum())
+    return out, gated
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -174,6 +331,17 @@ def main():
                     help="campaign tag, i.e. data/bias_<tag>; repeatable")
     ap.add_argument("--index", type=int, default=0, help="victim index to attack")
     ap.add_argument("--data", default="siphon/data")
+    ap.add_argument("--fit-attack-offset", action="store_true",
+                    help="fit one level offset per point for the ATTACK flash, "
+                         "as a profile-likelihood nuisance. Costs the w = 0 "
+                         "hypothesis, which a free offset fits exactly.")
+    ap.add_argument("--dump-offsets", default="",
+                    help="write the fitted per-flash offsets to this .npz, to "
+                         "test whether they are a function of the bias")
+    ap.add_argument("--attack", default="",
+                    help="attack-set directory, when it does not live beside "
+                         "the campaign under --data (a second data root keeps "
+                         "a fresh capture away from the committed one)")
     ap.add_argument("--points", default=",".join(str(p) for p in POINTS))
     ap.add_argument("--qmax", type=int, default=0,
                     help="restrict the attack to |q| <= this. Needed when the "
@@ -183,6 +351,31 @@ def main():
                     help="skip the per-capture offset fit, to show what it buys")
     ap.add_argument("--allow-incompatible", action="store_true",
                     help="keep captures whose bias changes the instruction count")
+    ap.add_argument("--self-test", type=int, default=0, metavar="BIAS",
+                    help="CONTROL, no board time: hold out traces from the "
+                         "flash at this bias and attack them instead of the "
+                         "victim. Truth becomes (w=+1, b=BIAS). Same campaign, "
+                         "same scorer, same session - so a failure here is the "
+                         "design or the scorer, and a success says the only "
+                         "thing left between it and the victim is the capture "
+                         "session.")
+    ap.add_argument("--self-test-traces", type=int, default=8,
+                    help="held-out traces per stimulus value for --self-test")
+    ap.add_argument("--self-test-link", action="store_true",
+                    help="hold out the LINK probe instead of the contiguous "
+                         "tile, so the held-out truth is w = +127 rather than "
+                         "w = +1. The unit weight is the least discriminable "
+                         "case there is - the accumulator barely moves - so a "
+                         "unit-weight self-test says nothing about a victim "
+                         "weight of 17.")
+    ap.add_argument("--wmax", type=int, default=128,
+                    help="POWER TEST: restrict the weight hypotheses to "
+                         "|w| <= this. It also shrinks the bias grid's reach to "
+                         "wmax*max|q|, which is what lets a narrow tiling be "
+                         "scored at full stimulus range. A restricted field is "
+                         "NOT a recovery - it drops the far competitors, which "
+                         "are the easy ones - so report it only as a contrast "
+                         "between stimulus ranges at a FIXED hypothesis set.")
     args = ap.parse_args()
 
     samples = tuple(int(v) for v in args.points.split(","))
@@ -210,9 +403,42 @@ def main():
         raise SystemExit("no usable captures")
 
     # ---- per-capture, per-value means at the points -----------------------
+    holdout = None
+    if args.self_test:
+        if not any(b == args.self_test and link == args.self_test_link
+                   for b, _, link in kept):
+            raise SystemExit(f"--self-test {args.self_test}: no "
+                             f"{'link' if args.self_test_link else 'unit-weight'} "
+                             f"capture at that bias among the kept ones")
+        victim_bias = args.self_test
+        victim_weight = 127 if args.self_test_link else 1
+        print(f"SELF-TEST: truth becomes w = +1, bias = {victim_bias}\n")
+
     per_capture = []
     for n, (bias, folder, is_link) in enumerate(kept):
         col, qs, stamp = capture_columns(folder, samples)
+        if args.self_test and bias == args.self_test \
+                and is_link == args.self_test_link:
+            # one held-out block per stimulus value, taken from the FRONT so the
+            # choice cannot be tuned; the rest profiles as usual.
+            # Match the real attack set's stimulus exactly, or the control is
+            # not comparable: the campaign probes q contiguously over -128..127,
+            # and a holdout carrying |q| = 127 forces reach = 16256, which no
+            # pilot tiling can give a bias grid for.
+            want = sorted(set(int(v) for v in (
+                qs if args.self_test_link else np.atleast_1d(np.loadtxt(
+                    root / f"attack_i{args.index}" / "inputs.txt",
+                    dtype=np.int64)))))
+            if args.qmax:
+                want = [v for v in want if abs(v) <= args.qmax]
+            take = np.zeros(len(qs), dtype=bool)
+            for v in want:
+                rows = np.flatnonzero(qs == v)[:args.self_test_traces]
+                take[rows] = True
+            holdout = (col[take], qs[take])
+            col, qs = col[~take], qs[~take]
+            print(f"   held out {int(take.sum())} traces of {len(take)} from "
+                  f"{folder.name}, {len(np.unique(holdout[1]))} values")
         weight = 1
         if is_link:
             flash = stamp.extra["flash"]["weights"]
@@ -282,6 +508,13 @@ def main():
                   f"({n_obs} observations): rms {resid:.5f} against "
                   f"{expect:.5f} expected from noise "
                   f"(ratio {resid / max(expect, 1e-12):.2f})")
+        if args.dump_offsets:
+            np.savez(args.dump_offsets, biases=np.array(flashes),
+                     offsets=np.array([offsets[[group.index(i)
+                                                for i in range(len(flashes))][k]]
+                                       for k in range(len(flashes))]),
+                     samples=np.array(samples))
+            print(f"   offsets written to {args.dump_offsets}")
     else:
         print("\nalignment SKIPPED (--no-align)")
 
@@ -300,10 +533,15 @@ def main():
     print(f"\ntemplates built: {len(model)} classes")
 
     # ---- the attack set ---------------------------------------------------
-    attack = root / f"attack_i{args.index}"
-    if not attack.exists():
-        raise SystemExit(f"{attack} not found")
-    acol, aqs, astamp = capture_columns(attack, samples)
+    if holdout is not None:
+        acol, aqs = holdout
+        print("attack set: the held-out traces (same session, same flash)")
+    else:
+        attack = Path(args.attack) if args.attack \
+            else root / f"attack_i{args.index}"
+        if not attack.exists():
+            raise SystemExit(f"{attack} not found")
+        acol, aqs, astamp = capture_columns(attack, samples)
     if args.qmax:
         keep = np.abs(aqs) <= args.qmax
         acol, aqs = acol[keep], aqs[keep]
@@ -318,7 +556,7 @@ def main():
     # hundreds - which is how the spread7 offset fit returned +600 with a
     # LARGER margin than the truth and 0/20 correct. Judge candidates on
     # comparable evidence or not at all.
-    reach = 128 * int(np.abs(aqs).max())
+    reach = args.wmax * int(np.abs(aqs).max())
     dense = sorted({v for bias, _, weight, _, _, stats in per_capture
                     if weight == 1 for v in stats})
     lo_b, hi_b = min(dense) + reach, max(dense) - reach
@@ -339,22 +577,48 @@ def main():
     # printed for the winner and for the truth so that can never pass unseen.
     covered_set = set(covered)
     qs_u = sorted(set(int(q) for q in aqs))
+    wrange = tuple(range(-args.wmax, args.wmax + 1)) if args.wmax < 128 \
+        else tuple(range(-128, 128))
     def full_weights(b):
         return sum(all((w * q + b) in covered_set for q in qs_u)
-                   for w in range(-128, 128))
+                   for w in wrange)
     at_truth = full_weights(victim_bias) if victim_bias in candidates else 0
-    print(f"weights fully covered at the victim's bias: {at_truth} of 256")
+    print(f"weights fully covered at the victim's bias: {at_truth} "
+          f"of {len(wrange)}")
 
-    method.rest_candidates = tuple(candidates)
-    got = method.score(model, acol, aqs, tuple(range(-128, 128)),
-                       target.value, pois=pois, truth=victim_weight)
-    order = sorted(got.ranking.items(), key=lambda kv: -kv[1])
-    print(f"\nrecovered weight {got.secret:+d} (truth {victim_weight:+d}), "
-          f"bias {got.rest} (truth {victim_bias})")
-    print(f"weights fully covered at the winning bias: "
-          f"{full_weights(int(got.rest))} of 256 (truth's bias: {at_truth})")
-    print(f"considered {got.considered} weights of {got.offered} offered, "
-          f"gated {got.offered - got.considered}, traces used {got.traces_used}")
+    if args.fit_attack_offset:
+        ranking, gated = score_with_offset(model, acol, aqs, wrange,
+                                           candidates, target.value, fit=True)
+        plain, _ = score_with_offset(model, acol, aqs, wrange,
+                                     candidates, target.value, fit=False)
+        if not ranking:
+            raise SystemExit("no hypothesis survived coverage")
+        (bw, bb), _ = max(ranking.items(), key=lambda kv: kv[1])
+        order = sorted(ranking.items(), key=lambda kv: -kv[1])
+        print(f"\nATTACK-FLASH OFFSET FITTED (one level per point, w = 0 "
+              f"excluded as untestable)")
+        print(f"recovered weight {bw:+d} (truth {victim_weight:+d}), "
+              f"bias {bb} (truth {victim_bias})")
+        print(f"weights fully covered at the winning bias: "
+              f"{full_weights(int(bb))} of {len(wrange)} "
+              f"(truth's bias: {at_truth})")
+        print(f"gated {gated} of {len(wrange) * len(candidates)} "
+              f"(weight, bias) pairs")
+        (pw, pb), _ = max(plain.items(), key=lambda kv: kv[1])
+        print(f"same scorer WITHOUT the offset fit: {pw:+d}, bias {pb}")
+    else:
+        method.rest_candidates = tuple(candidates)
+        got = method.score(model, acol, aqs, wrange,
+                           target.value, pois=pois, truth=victim_weight)
+        order = sorted(got.ranking.items(), key=lambda kv: -kv[1])
+        print(f"\nrecovered weight {got.secret:+d} (truth {victim_weight:+d}), "
+              f"bias {got.rest} (truth {victim_bias})")
+        print(f"weights fully covered at the winning bias: "
+              f"{full_weights(int(got.rest))} of {len(wrange)} "
+              f"(truth's bias: {at_truth})")
+        print(f"considered {got.considered} weights of {got.offered} offered, "
+              f"gated {got.offered - got.considered}, "
+              f"traces used {got.traces_used}")
     best_per_w = {}
     for (w, b), v in order:
         if w not in best_per_w or v > best_per_w[w][1]:

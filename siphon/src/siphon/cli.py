@@ -1173,6 +1173,13 @@ def capture_cmd(
                                         "at --link-weight, whose wide-range keys "
                                         "link distant flashes directly"),
     link_weight: int = typer.Option(127, "--link-weight"),
+    filler: str = typer.Option("random", "--filler",
+                               help="bias only: what the 782 non-probed weights "
+                                    "hold - 'random' (one fixed dense set, as "
+                                    "spread7 used) or 'zero'. With the inputs "
+                                    "zeroed the accumulator is the same either "
+                                    "way, but the loop loads all 784 and only "
+                                    "the dense campaigns recover"),
     bias_blind: int = typer.Option(2048, "--bias-blind",
                                    help="bias only: extra margin, so the victim's "
                                         "bias is searched rather than pinned"),
@@ -1253,7 +1260,8 @@ def capture_cmd(
                                       inputs=len(target.units()), seed=seed,
                                       link_index=link_index if link_index >= 0 else None,
                                       link_weight=link_weight,
-                                      link_values=HOT_SPOT, link_per_class=per_class)
+                                      link_values=HOT_SPOT, link_per_class=per_class,
+                                      filler=filler)
     else:
         raise typer.BadParameter("stage must be 'profile', 'attack', 'spread' or 'bias'")
 
