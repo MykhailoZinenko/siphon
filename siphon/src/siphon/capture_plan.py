@@ -351,19 +351,30 @@ def blocked_levels(center: int, reach: int, per_block: int = 2,
     """Flashed biases that tile `center` +- reach using COMPATIBLE values only.
 
     Not every bias compiles to the same code. The constant is applied as
-    `sub.w #A` then `subs #B` with B in 0..255, so the values sharing one `A`
-    are `-(A + 0..255)`: compatible biases come in 256-wide blocks, and in this
-    magnitude range the valid `A` step by 512, so the blocks repeat every 512.
-    A bias outside the victim's block needs one instruction MORE and shifts
-    every later sample - measured at 0.029 against a 0.006 signal, five times
-    over (notes/35).
+    `sub.w #A` then `subs #B`, so the values sharing one `A` are `-(A + B)`,
+    and in this magnitude range the valid `A` step by 512 - the only encodable
+    Thumb-2 modified immediates there are the 8-bit family starting at bit 9.
+    A bias on a different `A` needs one instruction MORE and shifts every later
+    sample, measured at 0.029 against a 0.006 signal (notes/35).
 
-    Using a block's extreme biases, the two tiles cover [X-128, X+382] of each
-    512, so exactly ONE accumulator value per 512 is left out. A hypothesis
-    needs one key per probe value, so it loses one with probability
-    `probes / 512` - at 14 probes that is 13/14 = 0.93 coverage, still inside
-    the 0.9 gate.
+    `B` does NOT run over 0..255. Measured by building at every value in two
+    different blocks: at B = 0 the compiler drops the `subs` entirely, at B = 1
+    it emits a second `sub.w` (77 instructions), and both shift the post-loop
+    samples the attack reads. B = 2..255 all build the victim's own sequence,
+    with only the `subs` immediate differing. The first pilot campaign used
+    each block's extremes, B = 255 and B = 0, so HALF its flashes were
+    confounded - which is what the pilot was for.
+
+    Consequence for coverage. A tile is 256 wide because `q` is int8, and the
+    usable biases of one block span only 254, so the blocks' tiles cover 509 of
+    every 512 accumulator values: THREE values per 512 are unreachable, at
+    fixed residues, and no choice of levels moves them. A hypothesis needs one
+    key per probe value and loses one with probability 3/512 each, so at 14
+    probes about 92% of hypotheses stay fully covered. Which ones is
+    deterministic given (w, b), so compute it before spending board time
+    rather than discovering it in the scores.
     """
+    B_MIN = 2                                   # B = 0 and B = 1 change codegen
     if per_block < 1 or per_block > width:
         raise ValueError("per_block must be between 1 and the tile width")
     step = 512                                  # spacing of valid `A` values here
@@ -374,7 +385,7 @@ def blocked_levels(center: int, reach: int, per_block: int = 2,
         moved = False
         for sign in (0,) if k == 0 else (1, -1):
             a = high + sign * step * k
-            block_lo, block_hi = -(a + width - 1), -a
+            block_lo, block_hi = -(a + width - 1), -(a + B_MIN)
             # keep a block if its tiles reach anywhere inside the wanted span
             if block_hi + width // 2 >= center - reach and \
                block_lo - width // 2 <= center + reach:

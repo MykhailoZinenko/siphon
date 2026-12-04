@@ -47,15 +47,31 @@ from siphon.targets.husky_mnist import HuskyMNIST                     # noqa: E4
 POINTS = (28480, 28496, 28516)
 
 
-def compatible_block(bias: int, center: int) -> tuple[int, int]:
-    """The 256-wide band of biases that compile to the same instructions.
+def compatible(bias: int, center: int) -> bool:
+    """Does this bias build the victim's own `neuron_forward` instructions?
 
-    The constant is applied as `sub.w #A` then `subs #B` with B in 0..255, so
-    the values sharing one `A` are `-(A + 0..255)`. Derived from the victim's own
-    bias, which is the layout the attack traces were captured under.
+    The constant is applied as `sub.w #A` then `subs #B`. Two conditions, both
+    established by building at every candidate rather than reasoned from the
+    encoding (notes/35):
+
+      B in 2..255   At B = 0 the compiler drops the `subs` altogether and at
+                    B = 1 it emits a second `sub.w` (77 instructions instead of
+                    76). Either way every post-loop sample shifts, which is the
+                    0.029 confound - five times the signal. B = 2 is the floor,
+                    checked in two different blocks.
+      A on the grid The only encodable Thumb-2 modified immediates in this
+                    magnitude range are the 8-bit family starting at bit 9, so
+                    valid `A` step by 512. Same `A` family, same instructions,
+                    different `sub.w` immediate - a data-independent constant
+                    that the per-flash offset fit removes.
+
+    An earlier version of this gate admitted only the victim's own 256-wide
+    block, which no swept campaign can live inside: it would have refused 16 of
+    the first pilot's 18 flashes for the wrong reason.
     """
-    high = (-center) & ~0xFF
-    return (-(high + 255), -high)
+    b_low = (-bias) & 0xFF
+    a_high = (-bias) & ~0xFF
+    return 2 <= b_low <= 255 and (a_high - ((-center) & ~0xFF)) % 512 == 0
 
 
 def capture_columns(folder: Path, samples: tuple[int, ...]):
@@ -111,6 +127,22 @@ def align(observations, n_captures: int):
             A[r, len(values) + k - 1] = 1.0
         y[r] = mean
         w[r] = np.sqrt(count)
+    # REFUSE a system that does not determine the offsets. Without this the
+    # pilot campaign fitted 8 free offsets from captures sharing NOT ONE value:
+    # lstsq returned its minimum-norm answer, the offsets looked plausible
+    # (sd 0.012-0.030) and the residual came out at 2e-5 because the model was
+    # saturated - one free g(v) per value. A silent wrong answer, in the one
+    # step the whole campaign design rests on. The offsets are identifiable
+    # only when the flashes' value sets overlap, directly or through a chain.
+    wanted = A.shape[1]
+    rank = np.linalg.matrix_rank(A * w[:, None])
+    if rank < wanted:
+        raise SystemExit(
+            f"alignment is UNDERDETERMINED: rank {rank} of {wanted} unknowns, "
+            f"deficiency {wanted - rank}. The captures do not share enough "
+            f"accumulator values to separate per-flash level from the shared "
+            f"curve. Give the flashes overlapping tiles or link probes whose "
+            f"weight divides the bias step.")
     solution, *_ = np.linalg.lstsq(A * w[:, None], y * w, rcond=None)
     offsets = np.concatenate([[0.0], solution[len(values):]])
     curve = dict(zip(values, solution[:len(values)]))
@@ -142,21 +174,21 @@ def main():
     truth = target.truth()
     victim_bias = int(truth["corrected_bias"])
     victim_weight = int(truth["weights"][args.index])
-    lo, hi = compatible_block(victim_bias, victim_bias)
     print(f"victim: w[{args.index}] = {victim_weight}, bias = {victim_bias}")
-    print(f"compatible bias block: [{lo}, {hi}]")
+    print(f"compatible biases: B in 2..255 on the victim's 512-step A grid")
     print(f"points: {samples}\n")
 
     captures = [c for tag in args.tag for c in find_captures(root, tag)]
     kept, dropped = [], []
     for bias, folder, is_link in captures:
-        if not args.allow_incompatible and not (lo <= bias <= hi):
+        if not args.allow_incompatible and not compatible(bias, victim_bias):
             dropped.append((bias, folder.name))
             continue
         kept.append((bias, folder, is_link))
     print(f"{len(kept)} captures kept, {len(dropped)} refused for codegen")
     for bias, name in dropped:
-        print(f"   refused {name}: bias {bias} outside the block")
+        print(f"   refused {name}: bias {bias} (B={(-bias) & 0xFF}) "
+                  f"builds different code")
     if not kept:
         raise SystemExit("no usable captures")
 
@@ -231,19 +263,41 @@ def main():
         acol, aqs = acol[keep], aqs[keep]
     if args.traces:
         acol, aqs = acol[:args.traces], aqs[:args.traces]
-    print(f"attack: {len(aqs)} traces, q in "
-          f"{sorted(set(np.abs(aqs).tolist()))}")
+    print(f"attack: {len(aqs)} traces, q = {sorted(set(aqs.tolist()))}")
 
-    # bias candidates: those whose keys all land inside the tiled range
+    # ---- the bias grid ----------------------------------------------------
+    # Bounded by the CONTIGUOUS tiles, not by everything covered. The link
+    # probes reach +-16129 but only on a sparse lattice, and a candidate out
+    # there keeps a handful of lucky classes while the honest candidates keep
+    # hundreds - which is how the spread7 offset fit returned +600 with a
+    # LARGER margin than the truth and 0/20 correct. Judge candidates on
+    # comparable evidence or not at all.
     reach = 128 * int(np.abs(aqs).max())
-    candidates = [b for b in range(min(covered) + reach, max(covered) - reach + 1)]
-    print(f"bias candidates fully inside the tiling: {len(candidates)}"
+    dense = sorted({v for bias, _, weight, _, _, stats in per_capture
+                    if weight == 1 for v in stats})
+    lo_b, hi_b = min(dense) + reach, max(dense) - reach
+    candidates = [b for b in range(lo_b, hi_b + 1)]
+    print(f"dense (unit-weight) coverage: [{min(dense)}, {max(dense)}], "
+          f"reach {reach}")
+    print(f"bias candidates: {len(candidates)}"
           + (f"  [{candidates[0]}, {candidates[-1]}]" if candidates else ""))
     if not candidates:
-        raise SystemExit("the tiling is too narrow for this |q|; lower --qmax")
+        raise SystemExit("the contiguous tiling is too narrow for this |q|; "
+                         "lower --qmax or tile a wider range")
     if victim_bias not in candidates:
         print(f"   NOTE: the victim's bias {victim_bias} is NOT among them, so "
               f"the truth cannot be returned")
+
+    # How many of the 256 weights each candidate can actually score. A
+    # candidate with far fewer is being judged on easier evidence; the count is
+    # printed for the winner and for the truth so that can never pass unseen.
+    covered_set = set(covered)
+    qs_u = sorted(set(int(q) for q in aqs))
+    def full_weights(b):
+        return sum(all((w * q + b) in covered_set for q in qs_u)
+                   for w in range(-128, 128))
+    at_truth = full_weights(victim_bias) if victim_bias in candidates else 0
+    print(f"weights fully covered at the victim's bias: {at_truth} of 256")
 
     method.rest_candidates = tuple(candidates)
     got = method.score(model, acol, aqs, tuple(range(-128, 128)),
@@ -251,6 +305,8 @@ def main():
     order = sorted(got.ranking.items(), key=lambda kv: -kv[1])
     print(f"\nrecovered weight {got.secret:+d} (truth {victim_weight:+d}), "
           f"bias {got.rest} (truth {victim_bias})")
+    print(f"weights fully covered at the winning bias: "
+          f"{full_weights(int(got.rest))} of 256 (truth's bias: {at_truth})")
     print(f"considered {got.considered} weights of {got.offered} offered, "
           f"gated {got.offered - got.considered}, traces used {got.traces_used}")
     best_per_w = {}

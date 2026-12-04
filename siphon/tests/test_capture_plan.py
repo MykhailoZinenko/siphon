@@ -318,3 +318,45 @@ def test_probes_for_rejects_a_stimulus_outside_int8():
     u = target.units()[0]
     with pytest.raises(ValueError, match="int8"):
         target.probes_for(u, [0, 200])
+
+
+def test_blocked_levels_never_emits_a_codegen_breaking_bias():
+    """B = 0 and B = 1 change the instruction sequence; B = 2 is the floor.
+
+    Measured by building at every candidate in two different blocks: at B = 0
+    the compiler drops the `subs` and at B = 1 it emits a second `sub.w`, so
+    every post-loop sample shifts - the 0.029 confound, five times the signal.
+    The first pilot campaign used each block's extremes, B = 255 and B = 0, and
+    lost half its flashes to this.
+    """
+    center = -82631
+    for reach in (2048, 16256):
+        levels = capture_plan.blocked_levels(center, reach, 2)
+        assert levels, "no levels generated"
+        for bias in levels:
+            b_low = (-bias) & 0xFF
+            assert 2 <= b_low <= 255, f"bias {bias} has B={b_low}"
+
+
+def test_blocked_levels_stay_on_the_victims_A_grid():
+    """Valid `A` step by 512 here, and a different `A` family shifts the code."""
+    center = -82631
+    a0 = (-center) & ~0xFF
+    for bias in capture_plan.blocked_levels(center, 16256, 2):
+        assert (((-bias) & ~0xFF) - a0) % 512 == 0, bias
+
+
+def test_blocked_levels_flashes_overlap_within_a_block():
+    """The alignment fits one constant per flash, which needs shared values.
+
+    With B = 255 and B = 2 the two tiles of one block overlap by three
+    accumulator values. Without any overlap the offsets are not identifiable at
+    all: the first pilot's surviving flashes shared not one value and the fit
+    silently returned a minimum-norm answer.
+    """
+    center = -82631
+    levels = sorted(capture_plan.blocked_levels(center, 2048, 2))
+    tiles = {b: set(range(b - 128, b + 128)) for b in levels}
+    linked = [b for b in levels
+              if any(tiles[b] & tiles[o] for o in levels if o != b)]
+    assert linked == levels, f"isolated flashes: {set(levels) - set(linked)}"
