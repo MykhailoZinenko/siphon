@@ -146,8 +146,25 @@ def align(observations, n_captures: int):
     solution, *_ = np.linalg.lstsq(A * w[:, None], y * w, rcond=None)
     offsets = np.concatenate([[0.0], solution[len(values):]])
     curve = dict(zip(values, solution[:len(values)]))
-    residual = (A @ solution - y)
-    return offsets, curve, float(np.sqrt((w * residual) ** 2).sum() / max(w.sum(), 1))
+    residual = A @ solution - y
+
+    # Goodness of fit on the SHARED values only. The model has one free g(v)
+    # per value, so at a value only one flash reaches it fits exactly and tells
+    # us nothing: averaging the residual over all values dilutes it towards
+    # zero and reports a 2e-5 "fit" for a model that was never tested. Only
+    # values two or more flashes reach can contradict "the offset is one
+    # constant per flash".
+    seen = {}
+    for k, v, _, _ in observations:
+        seen.setdefault(v, set()).add(k)
+    sharing = {v for v, ks in seen.items() if len(ks) > 1}
+    mask = np.array([v in sharing for _, v, _, _ in observations])
+    if mask.sum():
+        rms = float(np.sqrt((residual[mask] ** 2 * w[mask] ** 2).sum()
+                            / (w[mask] ** 2).sum()))
+    else:
+        rms = float("nan")
+    return offsets, curve, rms, int(len(sharing)), int(mask.sum())
 
 
 def main():
@@ -221,6 +238,25 @@ def main():
     # wide-range link probes run on the same firmware, so they sit at the same
     # level; giving them separate offsets would absorb exactly the cross-flash
     # information the link probes exist to provide.
+    # Pooled within-class noise at each point, and the typical class size.
+    # Both are needed to say whether the alignment residual is noise or model
+    # error; without them a residual is just a number.
+    noise_sd = np.zeros(len(samples))
+    class_sizes = []
+    ss, nn = np.zeros(len(samples)), 0
+    for bias, name, weight, values, col, stats in per_capture:
+        for v, (mean, count) in stats.items():
+            class_sizes.append(count)
+            if count > 1:
+                rows = col[values == v]
+                ss += ((rows - mean) ** 2).sum(0)
+                nn += count - 1
+    noise_sd = np.sqrt(ss / max(nn, 1))
+    per_class_median = float(np.median(class_sizes))
+    print(f"\nwithin-class noise sd at the points: "
+          f"{', '.join(f'{v:.5f}' for v in noise_sd)}; "
+          f"median class {per_class_median:.0f} traces")
+
     flashes = sorted({bias for bias, *_ in per_capture})
     flash_of = {bias: i for i, bias in enumerate(flashes)}
     group = [flash_of[bias] for bias, *_ in per_capture]
@@ -231,11 +267,21 @@ def main():
         for j, s in enumerate(samples):
             obs = [(group[k], v, stats[v][0][j], stats[v][1])
                    for k, (*_, stats) in enumerate(per_capture) for v in stats]
-            d, _, resid = align(obs, len(flashes))
+            d, _, resid, n_shared, n_obs = align(obs, len(flashes))
             for k in range(len(per_capture)):
                 offsets[k, j] = d[group[k]]
-            print(f"   sample {s}: resid {resid:.5f}, offsets "
-                  f"[{d.min():+.4f}, {d.max():+.4f}], sd {d.std():.5f}")
+            # Judged against the noise on the class means themselves. If the
+            # offset really is one constant per flash, the residual on shared
+            # values can be no smaller and should be no larger: a residual
+            # well above this says the level difference depends on the
+            # accumulator value, and no per-flash constant can remove it.
+            expect = noise_sd[j] / np.sqrt(per_class_median)
+            print(f"   sample {s}: offsets [{d.min():+.4f}, {d.max():+.4f}], "
+                  f"sd {d.std():.5f}")
+            print(f"      fit on {n_shared} shared values "
+                  f"({n_obs} observations): rms {resid:.5f} against "
+                  f"{expect:.5f} expected from noise "
+                  f"(ratio {resid / max(expect, 1e-12):.2f})")
     else:
         print("\nalignment SKIPPED (--no-align)")
 
