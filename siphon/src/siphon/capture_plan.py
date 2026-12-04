@@ -346,6 +346,56 @@ def bias_levels(center: int, span: int, blind: int = 0, step: int = 240,
     return [lo + width // 2 + step * k for k in range(count)]
 
 
+def blocked_levels(center: int, reach: int, per_block: int = 2,
+                   width: int = 256) -> list[int]:
+    """Flashed biases that tile `center` +- reach using COMPATIBLE values only.
+
+    Not every bias compiles to the same code. The constant is applied as
+    `sub.w #A` then `subs #B` with B in 0..255, so the values sharing one `A`
+    are `-(A + 0..255)`: compatible biases come in 256-wide blocks, and in this
+    magnitude range the valid `A` step by 512, so the blocks repeat every 512.
+    A bias outside the victim's block needs one instruction MORE and shifts
+    every later sample - measured at 0.029 against a 0.006 signal, five times
+    over (notes/35).
+
+    Using a block's extreme biases, the two tiles cover [X-128, X+382] of each
+    512, so exactly ONE accumulator value per 512 is left out. A hypothesis
+    needs one key per probe value, so it loses one with probability
+    `probes / 512` - at 14 probes that is 13/14 = 0.93 coverage, still inside
+    the 0.9 gate.
+    """
+    if per_block < 1 or per_block > width:
+        raise ValueError("per_block must be between 1 and the tile width")
+    step = 512                                  # spacing of valid `A` values here
+    high = (-center) & ~0xFF                    # the victim's own block's `A`
+    blocks = []
+    k = 0
+    while True:
+        moved = False
+        for sign in (0,) if k == 0 else (1, -1):
+            a = high + sign * step * k
+            block_lo, block_hi = -(a + width - 1), -a
+            # keep a block if its tiles reach anywhere inside the wanted span
+            if block_hi + width // 2 >= center - reach and \
+               block_lo - width // 2 <= center + reach:
+                blocks.append((block_lo, block_hi))
+                moved = True
+        if k and not moved:
+            break
+        k += 1
+        if k > 4096:
+            raise RuntimeError("runaway block search")
+    out = []
+    for block_lo, block_hi in sorted(set(blocks)):
+        if per_block == 1:
+            out.append((block_lo + block_hi) // 2)
+        else:
+            span = block_hi - block_lo
+            out += [block_lo + round(span * i / (per_block - 1))
+                    for i in range(per_block)]
+    return sorted(set(out))
+
+
 def bias_plan(target, index: int, biases: list[int], per_class: int, root: Path,
               tag: str, inputs: int, lo: int = -128, hi: int = 127,
               seed: int = 0, link_index: int | None = None,

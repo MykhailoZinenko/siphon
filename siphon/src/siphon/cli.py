@@ -1163,11 +1163,16 @@ def capture_cmd(
     bias_span: int = typer.Option(16256, "--bias-span",
                                   help="bias only: half-width the probes need, "
                                        "max|w|*max|q| (128*127 for HOT_SPOT)"),
-    bias_step: int = typer.Option(240, "--bias-step",
-                                  help="bias only: spacing between flashed biases. "
-                                       "Must be < 256 so consecutive tiles OVERLAP; "
-                                       "the shared values are what measures each "
-                                       "flash's own DC offset"),
+    per_block: int = typer.Option(2, "--per-block",
+                                  help="bias only: flashed biases per compatible "
+                                       "256-wide block. Only values sharing the "
+                                       "victim's block compile to the same "
+                                       "instructions"),
+    link_index: int = typer.Option(1, "--link-index",
+                                   help="bias only: a second probed index, flashed "
+                                        "at --link-weight, whose wide-range keys "
+                                        "link distant flashes directly"),
+    link_weight: int = typer.Option(127, "--link-weight"),
     bias_blind: int = typer.Option(2048, "--bias-blind",
                                    help="bias only: extra margin, so the victim's "
                                         "bias is searched rather than pinned"),
@@ -1240,10 +1245,15 @@ def capture_cmd(
             raise typer.BadParameter("the bias sweep profiles one index at a time")
         index = chosen[0].id[0]
         center = target.truth()["corrected_bias"] if context == "target" else 0
-        levels = capture_plan.bias_levels(center, bias_span, bias_blind, bias_step)
+        levels = capture_plan.blocked_levels(center, bias_span + bias_blind,
+                                             per_block)
+        from .targets.husky_mnist import HOT_SPOT
         plan = capture_plan.bias_plan(target, index, levels, per_class,
                                       setup.data_root, tag,
-                                      inputs=len(target.units()))
+                                      inputs=len(target.units()), seed=seed,
+                                      link_index=link_index if link_index >= 0 else None,
+                                      link_weight=link_weight,
+                                      link_values=HOT_SPOT, link_per_class=per_class)
     else:
         raise typer.BadParameter("stage must be 'profile', 'attack', 'spread' or 'bias'")
 
