@@ -408,8 +408,9 @@ the target's own profiling parameters and 5 of 6 with attacker-chosen ones, both
 on the same board. On the MNIST neuron 732 of 784 weights are recovered exactly
 from a campaign using none of the victim's weights and none of its inputs, but
 assuming four of its constants: its bias, its two requantisation parameters and
-its output zero point. A swept-bias campaign recovers the bias blind and
-exactly, removing one of the four at a cost in weight accuracy. Profiling and
+its output zero point. A swept-bias campaign removes the bias from that list,
+recovering it blind and exactly from a grid of 33\,533 candidates, and recovers
+757 of 784 weights, 96.6\%, which resampling holds at 93--94\%. Profiling and
 attack used one physical device throughout; transfer between physically
 distinct devices was not evaluated.
 
@@ -1038,7 +1039,7 @@ original's output on 97.5\% of random inputs. We report the conditions under
 which profiling transfers, and the four constants it still requires: the
 victim's bias, its two requantisation parameters and its output zero point. A
 further campaign that sweeps the bias recovers it blind, reducing those four to
-three, and we report the accuracy it costs. Profiling and attack ran on one
+three, and does so without loss of weight accuracy. Profiling and attack ran on one
 physical device throughout; cross-device transfer was not evaluated.
 
 % Introduction
@@ -1587,22 +1588,50 @@ only value with templates, and with zero excluded it returns a wrong offset
 with a \emph{larger} margin, so the margin is no check. The campaign must
 therefore cover $w\cdot q + b$ by construction, which means sweeping the bias
 during profiling, as on target~A. Doing so on target~B recovers the victim's
-bias blind and exactly, ranked first of 765 candidates in all 20 configurations
-tried, spanning two campaigns, three index subsets and six resamplings of the
-attack traces, with the runner-up 30 to 42 away. What makes it identifiable is
+bias blind and exactly, ranked first in every one of the 29 configurations
+tried, spanning three campaigns, three index subsets, four stimulus ranges and
+nine resamplings of the attack traces. What makes it identifiable is
 that the attack traces come from one victim flash, so a single level offset per
 point is shared by all 784 probed indices; a per-index offset is absorbable and
 is measured to be unidentifiable. The zero-weight hypothesis is excluded as
 untestable once that level is free. Here the margin \emph{is} informative:
 deleting every candidate within $\pm20$ of the truth collapses the peak from
-4.12 to 0.07 standard deviations, the negative control the offset fit above
-fails. The cost is weight accuracy: at the recovered bias 662 of 782 weights
-are exact, 84.7\%, falling to 69--71\% under resampling while the bias stays
-exact, so the swept campaign trades weight precision for one fewer assumed
-constant rather than dominating the matched one. Its campaign and attack
+6.23 to 0.19 standard deviations and leaves none of 48 weights correct, the
+negative control the offset fit above fails.
+
+Two campaign sizes bound what the sweep costs. An 18-flash campaign recovers
+the bias from a grid of 765 candidates, $\pm382$ around the truth, and 757 of
+784 weights exactly, 96.6\% with a 95\% interval of 95.0 to 97.6, holding at
+93.4 to 94.0\% under resampling. A 146-flash campaign of ten hours widens the
+blind grid to 33\,533 candidates, $\pm16\,766$, and still returns the bias
+first, at 96.0\% of weights and 92.5 to 93.1\% resampled. So the swept
+campaign does not trade weight precision for the assumption it removes: it
+matches the matched-bias product campaign's 93.4\% while assuming one constant
+fewer, and the choice between the two campaign
+sizes trades roughly one point of weight accuracy for a blind bias search
+forty-four times wider. We report the resampled interval as the figure of
+merit throughout, because the un-resampled 84.7\% we first measured at a third
+of the attack traces fell to 69--71\% when resampled, and only the trace count
+separated the two.
+
+The stimulus range trades against the search range in a way our pre-flight
+analysis predicted backwards. We expected a wide tiling to earn its cost by
+making a $\pm127$ stimulus affordable; in fact a wider stimulus \emph{narrows}
+the blind grid, from 33\,533 candidates at $|q|\le15$ to 4\,861 at
+$|q|\le127$, because a candidate bias needs templates spanning $w\cdot q + b$
+across the whole weight field and a wide stimulus stretches that span until
+fewer biases retain full coverage. Weight accuracy is nearly flat in the
+stimulus range, 92.2 to 92.6\% at $|q|\le31$, $63$ and $127$. Coverage and
+reach trade against each other, and the campaign's value lies in the grid it
+can search rather than in the stimulus it permits.
+
+Its campaign and attack
 traces were acquired nine days and two sessions apart, which the shared offset
 absorbs. Three constants remain, together with one bit of the bias, since the
-flashed level must share the victim's 512-wide immediate-encoding class. The
+flashed level must share the victim's 512-wide immediate-encoding class. That
+last assumption is one bit and no more: overriding the assumed encoding class
+centre by 6848, within the same class, returns the same bias at the same rank
+and the same weights. The
 consequence for defence is that countermeasures cannot rely on the secrecy of
 the \emph{weights}, nor of the bias, for profiling resistance.
 
@@ -1675,7 +1704,11 @@ does use its hidden layer is implemented but not yet measured on hardware. The
 86.7\% figure on target~B is a favourable run, with bootstrap resampling of the
 profiling set giving 76--82\%, and the recalibrated 93.4\% figure has not been
 resampled at all: we report it as a single scoring pass over one campaign, so
-its repeatability is not established and it should be read as an upper bound. The second layer's scale on target~A is not
+its repeatability is not established and it should be read as an upper bound.
+The swept-bias result does not share that weakness, and on this ground we treat
+it rather than the product campaign as the stronger claim: it assumes one
+constant fewer and its 96.6\% is held at 93--94\% by resampling, so the
+better-supported figure and the weaker assumption coincide. The second layer's scale on target~A is not
 recovered, and we show it is underdetermined rather than merely noisy. Finally,
 the trace sets behind several recorded figures were lost during the project, so
 those numbers stand as recorded measurements rather than as quantities
