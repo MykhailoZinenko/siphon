@@ -1625,6 +1625,25 @@ stimulus range, 92.2 to 92.6\% at $|q|\le31$, $63$ and $127$. Coverage and
 reach trade against each other, and the campaign's value lies in the grid it
 can search rather than in the stimulus it permits.
 
+The window is bought with flashes, and in closed form. Each flash contributes a
+256-wide contiguous tile of accumulator values at unit weight, and the usable
+grid is that coverage shrunk at both ends by $128\max|q|$, so the blind
+half-width is $R = 128(F - \max|q|)$ for $F$ flashes. This reproduces all five
+grids we measured to within four candidates. It also bounds the claim: the bias
+is no longer assumed exactly, but it must lie within $R$ of the campaign's
+centre, and $R$ grows only linearly, at $\pm128$ per flash. Searching $\pm1000$
+costs 23 flashes, the $\pm16\,766$ we ran costs 146 and ten hours, $\pm10^5$
+would cost 796 flashes and 54 hours, and the full int32 range would cost 16.8
+million flashes. The assumption is therefore weakened rather than removed: an
+adversary supplies roughly 17 bits of prior knowledge about the bias and the
+campaign recovers the remaining 15, together with the one encoding bit. How
+restrictive that is depends on how tightly the architecture itself bounds a
+quantised fully-connected bias, which we have not analysed. The output oracle
+would bound it, one output code spanning about 4694 in the accumulator, but with
+the inputs zeroed this victim clamps to $-128$ for every stimulus, 334\,400
+replies with one distinct value, so that route is closed in the configuration we
+attack.
+
 Its campaign and attack
 traces were acquired nine days and two sessions apart, which the shared offset
 absorbs. Three constants remain, together with one bit of the bias, since the
