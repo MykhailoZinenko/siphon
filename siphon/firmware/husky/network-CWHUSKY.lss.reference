@@ -1,3 +1,14 @@
+# Adapted from Xiaolu Hou's reference MNIST firmware, repository
+# XIAOLUHOU/SCA_on_QNN, directory Husky_implementation (one FC1 neuron,
+# 784 int8 weights, int32 accumulator, Husky/SAM4S).
+#
+# This is the reference disassembly of that firmware's MAC loop, built once
+# and kept so `siphon doctor` can detect a codegen change. The build is
+# MODIFIED for this thesis: network.c adds a 'z' serial command and an
+# input_base mechanism (see network.c); neither touches the MAC loop below.
+#
+# Upstream licence: not established; none is asserted here.
+#
 
 network-CWHUSKY.elf:     file format elf32-littlearm
 

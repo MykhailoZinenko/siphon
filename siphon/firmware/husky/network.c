@@ -1,3 +1,14 @@
+/* Adapted from Xiaolu Hou's reference MNIST firmware, repository
+ * XIAOLUHOU/SCA_on_QNN, directory Husky_implementation (one FC1 neuron,
+ * 784 int8 weights, int32 accumulator, Husky/SAM4S).
+ *
+ * This copy is MODIFIED for this thesis: it adds the 'z' serial command,
+ * which zeroes the whole input vector, and the input_base mechanism, which
+ * lets a probe override one input index at a time and restores it afterward.
+ * See handle_zero() and handle() below.
+ *
+ * Upstream licence: not established; none is asserted here.
+ */
 #include <stdint.h>
 #include "data.h"
 #include "hal.h"

@@ -1,3 +1,15 @@
+/* Adapted from Xiaolu Hou's reference MNIST firmware, repository
+ * XIAOLUHOU/SCA_on_QNN, directory Husky_implementation (one FC1 neuron,
+ * 784 int8 weights, int32 accumulator, Husky/SAM4S).
+ *
+ * This copy is MODIFIED for this thesis: network.c adds the 'z' serial
+ * command, which zeroes the whole input vector, and the input_base
+ * mechanism, which lets a probe override one input index at a time and
+ * restores it afterward. This file's own values (fixed input image,
+ * bias, requantisation constants) are unchanged from the reference.
+ *
+ * Upstream licence: not established; none is asserted here.
+ */
 #ifndef HUSKY_FC1_NEURON0_INT8_DATA_H
 #define HUSKY_FC1_NEURON0_INT8_DATA_H
 #include <stdint.h>

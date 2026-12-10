@@ -8,16 +8,16 @@ version = "0.1.0"
 description = "Template-based extraction of quantized neural-network weights from power traces"
 requires-python = ">=3.10"
 dependencies = [
-    "numpy",
-    "scipy",
-    "matplotlib",
-    "pyyaml",
-    "typer",
-    "rich",
+    "numpy>=1.26.4",
+    "scipy>=1.17.1",
+    "matplotlib>=3.10.9",
+    "pyyaml>=6.0.3",
+    "typer>=0.26.7",
+    "rich>=15.0.0",
 ]
 
 [project.optional-dependencies]
-hardware = ["chipwhisperer", "tqdm"]
+hardware = ["chipwhisperer>=6.0.0", "tqdm>=4.67.3"]
 
 [project.scripts]
 siphon = "siphon.cli:app"

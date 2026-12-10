@@ -1,6 +1,10 @@
 # MNIST FC1 neuron 0, signed int8, 784 inputs, on the Husky's SAM4S.
 #
-# Firmware is Xiaolu Hou's reference implementation (SCA_on_QNN), unmodified.
+# Firmware is Xiaolu Hou's reference implementation (SCA_on_QNN), MODIFIED:
+# it adds the 'z' command that zeroes the input vector and the input_base
+# override used to probe one index. The MAC loop is instruction-identical to
+# her listing, which `doctor` checks against the committed reference
+# disassembly, so do not describe the binary as unmodified.
 # Verified against her known answers on 16.11.2026: (q,index)->output of
 # (0,747)->-87, (127,747)->-91, (-1,732)->-81, (0,0)->-84, and sum(w*x) = 290414
 # plus corrected bias -82631 = 207783 = her REFERENCE_ACC_INT32.

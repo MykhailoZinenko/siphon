@@ -1277,8 +1277,12 @@ intermediate~\cite{schindler2005}. We implement both, along with non-profiled
 and profiled correlation analysis, following the presentation in
 Hou and Breier~\cite{hou2024}, and report where each fails on a quantized
 network and why. The firmware for the second target is the published reference
-implementation of~\cite{scaonqnn}, used unmodified except for one added command
-that zeroes the input vector.
+implementation of~\cite{scaonqnn}, with two additions for measurement: a
+command that zeroes the whole input vector, and a mechanism that overrides one
+input index at a time and restores it afterwards. The multiply-accumulate loop
+is instruction-identical to the published listing, which \texttt{doctor} checks
+against a committed reference disassembly, but the binary under attack is our
+harness build rather than a stock victim image.
 
 % Methods
 \section{Methods}
