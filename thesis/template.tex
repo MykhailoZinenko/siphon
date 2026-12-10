@@ -110,7 +110,7 @@
 % \let (not \newcommand) so the \ifx...\empty guards below actually fire.
 % If there is a second supervisor: \renewcommand{\additionalsupervisor}{Name}
 \let\additionalsupervisor\empty
-\newcommand{\submissiondate}{[Month Year]}
+\newcommand{\submissiondate}{December 2026}
 \newcommand{\evidencenumber}{[Evidence Number]}
 \renewcommand{\bibname}{References} 
 
@@ -253,7 +253,7 @@ In \city, \rule{3cm}{0.4pt} \hfill \rule{4cm}{0.4pt}\\
 \vspace*{15cm}
 \section*{Acknowledgments}
 
-[Optional acknowledgments text here - thank your supervisor, family, colleagues, or anyone who helped with your work]
+% TODO (author): acknowledgments text, or delete this section.
 
 % Empty page after acknowledgments
 \newpage
@@ -287,9 +287,8 @@ the value held in the accumulator rather than on a leakage model, with the
 profiling offset treated as part of the hypothesis. On the smaller network all
 sixty first-layer weights and all six second-layer weights are recovered, and
 the reconstructed model reproduces the original classification on 99.98\% of
-random inputs. On the MNIST neuron individual weights are recovered exactly and
-732 of 784 are recovered exactly, with the limits of the method measured and not
-assumed.
+random inputs. On the MNIST neuron 732 of 784 weights are recovered
+exactly.
 
 \newpage
 
@@ -325,8 +324,7 @@ ChipWhisperer-Husky s čipom SAM4S. Šablóny staviame na hodnote v akumulátore
 nie na modeli úniku, pričom posun pri profilovaní je súčasťou hypotézy. Na
 menšej sieti získavame všetkých šesťdesiat váh prvej vrstvy a všetkých šesť váh
 druhej vrstvy; rekonštruovaný model reprodukuje pôvodnú klasifikáciu na 99,98\%
-náhodných vstupov. Na neuróne MNIST získavame jednotlivé váhy presne a
-presne obnovíme 732 zo 784, pričom hranice metódy sú odmerané, nie predpokladané.
+náhodných vstupov. Na neuróne MNIST obnovíme presne 732 zo 784 váh.
 
 \newpage
 
@@ -467,17 +465,10 @@ any file. The question this thesis addresses is quantitative: how much of a
 quantized network can be recovered this way, how many measurements it requires,
 and what the attacker must be able to do to the device beforehand.
 
-The work spans three areas. It requires embedded development, since the target
-firmware must be built, flashed and timed; signal processing and applied
-statistics, since the recovery is a classification problem over noisy
-measurements; and machine learning, since the quality of the result is judged by
-whether the reconstructed network behaves like the original rather than by how
-many parameters match.
-
-The remainder of the thesis defines the problem and reviews existing work,
-describes the attack and the software built to carry it out, reports the
-measured results on both targets, and assesses reproducibility, sustainability
-and the conditions under which the attack applies.
+The work requires embedded development to build, flash and time the target
+firmware, applied statistics to recover a weight from noisy measurements, and
+enough of the machine-learning side to say when a reconstruction is good
+enough.
 
 \chapter{Problem Statement and Solution } % (35 points total)
 
@@ -564,9 +555,7 @@ uses it.
 Published work on extracting neural network parameters by side channel
 concentrates on floating-point implementations and on recovering architecture
 rather than weights. The gap addressed here is the quantized integer case, where
-the leaking quantity is an accumulator shared by many weights, and the criterion
-is behavioural equivalence of the recovered model rather than parameter
-accuracy.
+the leaking quantity is an accumulator shared by many weights.
 
 % Solution Overview (7 points)
 \section{Solution~Overview}
@@ -598,7 +587,7 @@ under the templates, which is the maximum-likelihood rule of equation 4.33 of~\c
 $r$ is unknown, the profiling device sweeps it and the hypothesis becomes the
 pair $(w, r)$, so the offset is recovered alongside the weight.
 
-Three design choices follow from measurement rather than from theory. The
+Three design choices were settled by measurement. The
 attacker's inputs are drawn from a small set of magnitude-graded values rather
 than uniformly, so that each template class receives enough traces to estimate
 its distribution. The campaign includes the value zero, without which a zero
@@ -611,10 +600,25 @@ Recovery quality is judged by running the reconstructed network against the
 original on random inputs and comparing decisions, rather than by counting
 exactly matching parameters.
 
-[Justify your choice of solution methods, tools, frameworks, algorithms, etc. Explain why these particular techniques are appropriate for your problem and how they compare to alternatives]
+Of the
+four distinguishers in section 4.3, correlation under an identity model
+degenerates on a linear layer, correlation under a Hamming-weight model cannot
+separate a weight from its double, and the stochastic model assumes a leakage
+linear in the bits that this device does not have. Templates remain, and they
+need no leakage model at all.
 
+A template attack needs a
+profiling device, so it assumes physical access to one unit of the product.
+Templates are built per device, so transfer across physically distinct chips is
+a separate question that this work does not settle. And a campaign can only
+recover values it has templates for, which bounds the recoverable range by what
+was flashed during profiling.
 
-[Recognize and discuss limitations of your chosen techniques. Describe interdisciplinary aspects of your work and connections to other fields]
+The work sits between three fields. The attack and its statistics come from
+side-channel cryptanalysis, the target and the quality criterion come from
+machine learning, and the measurement constraints come from embedded systems:
+instruction timing, compiler code generation and the behaviour of a specific
+microcontroller.
 
 % Risk Assessment (2 points)
 \section{Risk~Assessment}
@@ -624,7 +628,7 @@ exactly matching parameters.
 
 \textbf{Measurement validity.} The principal technical risk is reporting a
 result that is an artefact of the measurement rather than a property of the
-device. Mitigation is structural: provenance records attached to every capture,
+device. Mitigation: provenance records attached to every capture,
 refusal to score traces whose recorded state disagrees with the analysis
 configuration, and bootstrap resampling of the profiling set, which reveals
 unstable answers without requiring ground truth.
@@ -636,10 +640,9 @@ second identical board and is the natural extension of this work.
 
 \textbf{Hardware dependence and availability.} The experiments require specific
 acquisition hardware and a specific target. Loss of access, or a hardware fault,
-stops measurement entirely. Mitigation is that every campaign is scripted with
-its parameters recorded, so a capture can be reproduced rather than
-reconstructed from memory, and the analysis runs from stored traces without the
-device.
+stops measurement entirely. Every campaign script records its parameters at
+capture time, so repeating a capture does not depend on anyone's memory, and
+the analysis runs from stored traces without the device.
 
 \textbf{Data volume.} A single campaign produces tens of gigabytes. Trace
 directories are excluded from version control, so the raw measurements are not
@@ -654,7 +657,7 @@ check, so drift is detected before it corrupts a campaign.
 \textbf{Scope.} The time available does not permit extracting a complete MNIST
 network, which has 109\,184 weights across three layers, of which one neuron is
 attacked here. The scope is stated explicitly and the per-weight cost is
-measured, so the extrapolation is quantified rather than claimed.
+measured.
 
 % Experimental Reproducibility and Integration (10 points)
 \section{Experimental~Reproducibility~and~Integration}
@@ -712,8 +715,8 @@ It then rebuilds the firmware and compares the compiled multiply-accumulate loop
 against a stored reference disassembly. The attack model assumes one fused
 multiply-accumulate instruction per loop iteration, which fixes the number of
 leak points and their spacing in time. A compiler that unrolled or vectorised
-the loop would invalidate that model, so the generated code is compared rather
-than assumed, and the comparison is repeated whenever the toolchain changes.
+the loop would invalidate that model, so the generated code is checked against
+that assumption, and the check is repeated whenever the toolchain changes.
 
 Finally it flashes the target and checks four input-output pairs published with
 the reference implementation. This confirms both that the firmware computes what
@@ -822,12 +825,11 @@ measured capture economics, about 11 seconds per firmware flash and 24.8
 milliseconds per trace, make it possible to size an experiment before running
 it rather than over-collecting.
 
-Several decisions reduce repeated measurement. Analysis is separated from
-capture, so parameters such as the number of points of interest and the number
-of attack traces are varied on stored traces without returning to the hardware.
-Trace counts are measured rather than assumed, and the reported results identify
-the smallest number sufficient for recovery in each configuration rather than
-the largest collected: 25 attack traces suffice for one MNIST weight profiled
+Separating analysis from capture is what keeps repeated measurement down: the
+settings that would otherwise be swept on the board are swept on stored traces.
+The reported trace counts are the smallest found sufficient for recovery in each
+configuration, not the largest collected: 25 attack traces suffice for one
+MNIST weight profiled
 on the victim's own device at ten points, and 50 in the adversary-owned
 configuration, so neither figure is an unconditional minimum. On the 10--6--1 network one profiling
 campaign serves every input of a layer, which avoids running one campaign per
@@ -877,14 +879,55 @@ engineering applied to a research problem.
 % and inclusion matters.
 % Range: 1/2-1 page
 
-[Describe processes for interdisciplinary collaboration:
-- Knowledge sharing techniques between different expertise areas
-- Task distribution and coordination methods
-- Communication strategies across disciplines
-- Problem identification and mitigation approaches
-- Time management and scheduling considerations
-- Diversity and inclusion practices implemented
-- Lessons learned about collaborative work]
+This is a single-author thesis, so the collaboration it required was with the
+supervisor and across the three fields the work touches.
+
+\textbf{Working across fields.} Of the three fields named in the solution
+overview, the embedded one decided the method. The compiler fuses the multiply
+and the accumulate into one instruction, so the product never exists as a
+value, which ruled out every method keyed on the product and left templates on
+the accumulated sum. Reading the generated assembly was the step that determined what could be
+attacked at all, which a reader coming from either of the other two fields
+would not expect.
+
+\textbf{Supervision and how suggestions were handled.} Each suggestion from the
+supervisor was treated as an experiment to run rather than advice to accept or
+decline, and the outcome was recorded either way. Several produced the results
+reported here: profiling with the bias swept, which is what recovers the
+victim's bias; using several points of interest per neuron instead of one,
+which took the signed 8-bit target from two of six weights to six of six; and
+storing the product in a volatile variable, which was the step that made
+profiling on an attacker-owned device work. Others were measured and did not
+hold: restricting the point search to the multiplication's own time window, and
+profiling with random weights in the unattacked positions. A suggestion that fails for a measured reason narrows the problem as much as
+one that succeeds.
+
+\textbf{Time management.} Hardware is the scarce resource. A campaign occupies
+the board for hours, cannot be interrupted without invalidating its own
+provenance, and competes with nothing else for the same device. The response
+was to compute what a campaign would yield before running it: coverage,
+identifiability and cost are all derivable from the planned set of flashed
+values with no traces at all, and an eighteen-flash pilot was run before the
+ten-hour campaign it was meant to validate. That pilot found two faults that
+would each have produced a silent wrong answer after a full night of
+acquisition.
+
+\textbf{What went wrong, and what it changed.} Two failures shaped the schedule.
+All captured traces were deleted in November and had to be re-acquired, which
+cost the time of a re-capture and left the earlier figures standing as recorded
+measurements. And three errors in the scoring code were found after they had
+already produced plausible negative results. Both led to the same practice:
+every reported figure is checked by resampling before it is written down, and
+the capture provenance is recorded mechanically rather than remembered.
+
+\textbf{Diversity and inclusion.} The work is published so that it can be
+checked by people who do not have the hardware. The analysis runs on stored
+traces, the test suite needs neither a board nor captured data, and the two
+build traps that cost the most time are documented where someone meeting them
+would look. The written parts avoid assuming a reader who already knows
+side-channel analysis: the leakage model, the template attack and the
+quantization arithmetic are each introduced before they are used, so a reader
+from either of the other two fields can follow the argument.
 
 % Conclusions (5 points)
 \chapter{Conclusions}
@@ -900,8 +943,7 @@ On the 10--6--1 network the answer is yes. All 60 first-layer weights and all 6
 second-layer weights are recovered, the first-layer biases are recovered
 together with the weights when the hypothesis is the pair (weight, bias), and
 the reconstructed model reproduces the original decision on 99.98\% of 50\,000
-random inputs. That figure carries a caveat established by measurement: the
-network is close to degenerate, with 91\% of its activations saturated, so the
+random inputs. One caveat: the network is close to degenerate, with 91\% of its activations saturated, so the
 agreement overstates what would be obtained on a network that uses its hidden
 layer throughout its range.
 
@@ -1326,17 +1368,15 @@ many sparse ones.
 
 \textbf{Validation.} Recoveries are checked by bootstrap resampling of the
 profiling traces, by splitting the attack set into disjoint halves, and by
-varying the trace count; results that move under resampling are reported as
-unstable, and the two places where a figure has not been resampled are
-identified as such. Recovered networks are evaluated by running them against the original
+varying the trace count; results that move under resampling are reported as unstable, and the two
+figures that were not resampled are marked where they appear. Recovered networks are evaluated by running them against the original
 on random inputs and comparing decisions.
 
 % Software Architecture
 \section{Software Architecture}
 The attack is implemented as one tool, \texttt{siphon}, organised around a
 single claim: an attack is separable from the hardware that measures it and from
-the program under attack. The claim is testable, and the second target tested
-it.
+the program under attack. 
 
 \textbf{The seam.} Every attack in this work reduces to one relation,
 \[
@@ -1374,8 +1414,7 @@ and the number of weights all changed; the attack did not.
 target and a method together with their parameters. It is written into every
 capture directory as a stamp recording the device, the target, a hash of the
 parameter file as flashed, the toolchain version and the sample geometry.
-Scoring compares that stamp against the setup in force and refuses traces that
-disagree, rather than warning. This is not convenience. The most expensive
+Scoring compares that stamp against the setup in force and refuses traces that disagree, rather than warning. The most expensive
 errors in this work were all the same error: traces analysed against a state
 they were not captured under. A campaign patches the parameter header in place,
 so the header is additionally restored unconditionally, advertises a lock while
@@ -1474,8 +1513,7 @@ activations they produce are computed correctly on 97--100\% of traces.
 The reconstructed network reproduces the original's decisions on 99.98\% of
 50\,000 random int8 inputs, with 9 disagreements, all at
 $|\mathit{acc}_2 + b_2| \le 7$, that is, on the decision boundary; the hidden
-vector is exact on 99.25\%. This figure carries a caveat that we state rather
-than omit: on this target 91.1\% of activations are saturated, and in 400\,000
+vector is exact on 99.25\%. On this target 91.1\% of activations are saturated, and in 400\,000
 random inputs there is not one where all six hidden units are in their linear
 region. Our error bites only near activation thresholds, where the hidden vector
 is 88--89\% correct within one unit of a threshold and 100\% correct beyond
@@ -1515,8 +1553,8 @@ multiply-accumulate (Figure~\ref{fig:looptiming}).
     \label{fig:looptiming}
 \end{center}
 
-Three distinct quantities leak at distinguishable times, and confusing them cost
-several wrong conclusions. At sample 264 the operand is fetched; at 268 the
+Four quantities leak at distinguishable times, and confusing them cost several
+wrong conclusions. At sample 264 the operand is fetched; at 268 the
 product is formed; in the loop body the accumulator leaks at a
 signal-to-noise ratio of 2--7; and after the loop, the requantisation branch
 leaks at 200--390 but is two-valued and correlates at $0.00$ with the
@@ -1542,9 +1580,7 @@ The adversary-owned campaign, differing only in the other 783 weights, was
 initially recorded as a failure. That record is at least incomplete. Scored at
 points in the requantisation region instead of in the loop, the same campaign
 returns $w_0 = -17$ ranked first of 255 evaluated candidates. We report this as
-preliminary: it is a single configuration, we have not resampled the profiling
-set for it, and this project's own standard is that an unreplicated
-configuration is not a result. The templates transferred throughout; they were
+preliminary: a single configuration, with the profiling set not resampled. The templates transferred throughout; they were
 being read at the wrong samples. Scored in the loop they return $-19$ at rank 3
 and do not improve with more points, sitting at rank 54 even at sixty.
 
@@ -1702,11 +1738,9 @@ the reconstruction $-83$.
 
 The forward model used for this comparison is transcribed from the firmware and
 validated against the four input--output pairs published with the reference
-implementation, which it reproduces exactly. That check is not ceremonial: an
+implementation, which it reproduces exactly. An
 earlier version of it omitted the output zero point, which displaces every
-output by 128 codes, and reported agreement of 55.6\% and 67.1\%. Any
-behavioural claim about a quantized network should be accompanied by evidence
-that the evaluator reproduces known outputs of the original.
+output by 128 codes, and reported agreement of 55.6\% and 67.1\%.
 
 % Discussion
 \section{Discussion}
@@ -1721,11 +1755,9 @@ the accumulation, so no instruction ever holds $w\cdot x$. This is not a
 property of our compiler version, which we checked by comparing the generated
 listing against the reference implementation's. The consequence is that the
 only attackable intermediate is the running accumulator, which contains a term
-the adversary neither chooses nor knows. Every difficulty in this work follows
-from that one fact, and so does its resolution.
+the adversary neither chooses nor knows.
 
-\textbf{What the adversary must actually possess.} Stating the precondition
-precisely took most of the project, and the answer moved three times. The first
+\textbf{What the adversary must actually possess.} The first
 position was that the campaign must run on a device holding the victim's own
 parameters, which makes the attack nearly circular. The second was that it must
 match the victim's bias and scale but not its other weights, which we measured
@@ -1738,8 +1770,8 @@ does need four constants of the victim's: its bias, its two requantisation
 parameters, and its output zero point. All four enter the post-loop sequence in
 which the only points carrying the accumulator's magnitude lie; the zero point
 in particular is the floor of the rectifying clamp, and so determines the
-rounding branch that those samples expose. Four numbers per neuron, against 784
-weights and an input image, which are ours.
+rounding branch that those samples expose. That is four numbers per neuron,
+against 784 weights and an input image that are both ours.
 
 One of the four is removable, and we removed it. The offset cannot be
 recovered by fitting it at scoring time: the templates are keyed on the exact
@@ -1784,8 +1816,7 @@ $|q|\le127$, because a candidate bias needs templates spanning $w\cdot q + b$
 across the whole weight field and a wide stimulus stretches that span until
 fewer biases retain full coverage. Weight accuracy is nearly flat in the
 stimulus range, 92.2 to 92.6\% at $|q|\le31$, $63$ and $127$. Coverage and
-reach trade against each other, and the campaign's value lies in the grid it
-can search rather than in the stimulus it permits.
+reach trade against each other.
 
 The window is bought with flashes, and in closed form. Each flash contributes a
 256-wide contiguous tile of accumulator values at unit weight, and the usable
@@ -1818,7 +1849,7 @@ the \emph{weights}, nor of the bias, for profiling resistance.
 
 \textbf{A negative result in this area is a claim about the analysis, not only
 about the device.} Three defects in our own scoring each made the method look
-weaker than it is, and each produced a plausible, publishable-sounding negative.
+weaker than it is.
 A coverage gate silently discarded candidates and then reported the survivor's
 rank out of the full candidate set. Candidates were averaged over different
 subsets of attack traces, which favours small weights, exactly the shape of the
@@ -1879,17 +1910,18 @@ being measured on one physical device. Template attacks are known to degrade acr
 every figure here is an upper bound on what an adversary achieves with a
 different unit of the same product. On target~A, 91.1\% of activations are
 saturated, so the 99.98\% decision agreement is measured on a network that
-barely uses its hidden layer; we quantify the error near activation thresholds
-rather than presenting the aggregate alone, and the training of a target that
-does use its hidden layer is implemented but not yet measured on hardware. The
+barely uses its hidden layer. Near the activation thresholds the recovered
+hidden vector is correct on 88 to 89\% of inputs within one threshold unit and
+on 100\% beyond five, so the aggregate understates the error where it matters.
+Training a target that does use its hidden layer is implemented but not yet
+measured on hardware. The
 86.7\% figure on target~B is a favourable run, with bootstrap resampling of the
 profiling set giving 76--82\%, and the recalibrated 93.4\% figure has not been
 resampled at all: we report it as a single scoring pass over one campaign, so
 its repeatability is not established and it should be read as an upper bound.
 The swept-bias result does not share that weakness, and on this ground we treat
 it rather than the product campaign as the stronger claim: it assumes one
-constant fewer and its 96.6\% is held at 93--94\% by resampling, so the
-better-supported figure and the weaker assumption coincide. The second layer's scale on target~A is not
+constant fewer and its 96.6\% is held at 93--94\% by resampling. The second layer's scale on target~A is not
 recovered, and we show it is underdetermined rather than merely noisy. Finally,
 the trace sets behind several recorded figures were lost during the project, so
 those numbers stand as recorded measurements rather than as quantities
@@ -1908,8 +1940,9 @@ single flash of parameters of our own choosing, and we state precisely what
 such a campaign must still share with the victim.
 
 Practically, the secrecy of a deployed quantized model rests on physical access
-control rather than on storage protection, and the measurement cost we report is
-low enough that this is worth defending against.
+control rather than on storage protection. One neuron's weights and its bias
+cost a 146-flash campaign of about ten hours on the board, plus 100 attack
+traces per weight.
 
 Three directions follow. Profiling and attack here use the same physical board,
 so a cross-device evaluation would establish whether the reported rates survive
@@ -1963,17 +1996,13 @@ No AI-generated content is used in the scientific part of this thesis.
 
 \chapter{Supplementary Material}
 
-This appendix holds measurements that the Results section states as
-conclusions but does not tabulate, and the negative controls that license
-them. Every number was produced by the analysis code from captured traces and
-is reproducible from the records in \texttt{siphon/runs} on the data described
-in Appendix~\ref{app:media}.
+Measurements the Results section states as conclusions without tabulating,
+with the negative controls for each.
 
 \section*{Which distinguisher survives a quantized layer}
 
-All four algorithms of the textbook's section 4.3 were implemented against the
-same target, so the comparison is between methods rather than between
-measurement setups.
+All four algorithms of the textbook's section 4.3 ran against the same target
+and the same traces, so what differs between the rows is the method.
 
 \begin{table}[h]
     \centering
@@ -1985,8 +2014,7 @@ measurement setups.
             of one vector and Pearson correlation is scale invariant, so all
             14 candidates score identically to $4.4\times10^{-16}$. \\ \hline
         2 & Profiled DPA (4.3.2.1) & Works, 22 traces. \\ \hline
-        3 & Stochastic model (4.3.2.2) & Does not work here, and the reason is
-            measured rather than assumed: the leakage is not linear in the
+        3 & Stochastic model (4.3.2.2) & Does not work here: the leakage is not linear in the
             bits, $R^2 = 0.11$ against $0.31$ for a magnitude-based model. \\ \hline
         4 & Templates (4.3.2.3) & The method used throughout. Separates
             hypotheses that correlation cannot, because $HW(2v) = HW(v)$ for
@@ -2041,9 +2069,9 @@ stimulus leaves fewer biases fully covered.
 \section*{Negative controls}
 
 Each control deletes the right answer from the search and checks that the
-estimator collapses. The project has one recorded case of an estimator that
-answered a truthless grid with a \emph{larger} margin than the true one, so
-these are reported rather than assumed.
+estimator collapses. One estimator did not: the accumulator-offset fit answered
+a grid with the truth removed, and did so with a \emph{larger} margin than it
+gave the true value. It is in the table for that reason.
 
 \begin{table}[h]
     \centering
@@ -2115,22 +2143,21 @@ weight recovered to six was exactly a relabelling of \emph{rest} from
             firmware build and patching, the probe protocol, the recoverable
             units, the leak regions. \\ \hline
         CLI and orchestration & \texttt{cli.py} plus the per-stage drivers. \\ \hline
-        \texttt{analysis/} & One-off scripts behind individual figures and
-            checks, kept for provenance rather than as library code. \\ \hline
+        \texttt{analysis/} & The one-off analyses behind individual reported
+            numbers and figures. \\ \hline
     \end{tabular}
     \caption{The layers of \texttt{siphon}}
     \label{tab:appendix-layers}
 \end{table}
 
-The import boundary is the claim, so it is enforced rather than documented:
+A test enforces the import boundary around \texttt{core/}.
 \texttt{tests/test\_architecture.py} parses the abstract syntax tree of every
-module under \texttt{core/} and asserts that none imports from
-\texttt{devices/} or \texttt{targets/}, and that the string
-\texttt{chipwhisperer} appears nowhere in \texttt{core/}. This is what makes
-the portability claim checkable: moving from ChipWhisperer-Lite with an
-STM32F303 and a 10--6--1 network to ChipWhisperer-Husky with a SAM4S and a
-784-input neuron required new code in \texttt{devices/} and \texttt{targets/}
-and no change in \texttt{core/}.
+module there and asserts that none imports from \texttt{devices/} or
+\texttt{targets/}, and that the string \texttt{chipwhisperer} appears nowhere
+in \texttt{core/}. Moving from ChipWhisperer-Lite with an STM32F303 and a
+10--6--1 network to ChipWhisperer-Husky with a SAM4S and a 784-input neuron
+then required new code in \texttt{devices/} and \texttt{targets/} and no change
+in \texttt{core/}.
 
 Each layer registers its implementations by name, so \texttt{siphon setup}
 lists what exists and no list of devices or targets is hardcoded anywhere.
@@ -2204,9 +2231,8 @@ the fix is to cycle the target power after flashing.
 \section*{Setups}
 
 A setup is a named record of device, target, attack method, trace root and
-capture window. It is stamped into every capture directory, so it is a
-provenance record rather than a convenience. One setup is active at a time and
-any command can override it.
+capture window, stamped into every capture directory. One setup is active at a
+time and any command can override it.
 
 \begin{verbatim}
 venv/bin/siphon show setups          # what exists, and which is active
@@ -2273,11 +2299,7 @@ so that one folder is the whole record of what was run and what was found.
 \renewcommand{\thepage}{D-\arabic{page}}
 \setcounter{page}{1}
 
-The table below is reconstructed from the dated record rather than from a plan
-written in advance: the 117 run directories under \texttt{siphon/runs}, the
-capture stamps, and the numbered notes. It therefore describes what happened,
-including the two phases that exist only because an earlier result turned out
-to be wrong when it was measured properly.
+Work ran from August to December 2026 on two targets in sequence.
 
 \begin{table}[h]
     \centering
@@ -2312,14 +2334,9 @@ to be wrong when it was measured properly.
     \label{tab:work-plan}
 \end{table}
 
-Two things in that table are worth stating plainly, because they consumed more
-time than any single measurement. The first is that several confident results
-had to be withdrawn after being measured a second time, and the discipline of
-bootstrap resampling every figure before reporting it came from that
-experience, not from foresight. The second is the data loss in November: no
-number recorded before it can be recomputed from original traces, so the
-figures from the first target stand as recorded measurements rather than as
-quantities reproducible on demand.
+All trace data was deleted on 21 November and re-captured, so figures
+recorded before that date stand as recorded measurements and cannot be
+recomputed from original traces.
 
 
 \chapter{Content of the Electronic Media}
@@ -2359,10 +2376,9 @@ too large to submit and are not needed to read the thesis or to run the test
 suite; the analysis commands that consume them report that the data is absent.
 \texttt{siphon/runs} holds the per-run records and is likewise local. The
 vendored third-party firmware retained here is limited to what the two builds
-actually compile. The working notes kept during the project, the one-off
-exploration scripts and the figures the thesis does not cite are also not
-included: they are working material rather than results, and several of the
-uncited figures have no surviving script that would regenerate them.
+actually compile. Also absent: the working notes, the one-off exploration
+scripts, and the figures the thesis does not cite, several of which have no
+surviving script that would regenerate them.
 
 
 \end{document}
