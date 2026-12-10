@@ -1,0 +1,7 @@
+05:47:39  INFO     loading captures
+05:48:00  INFO     neuron 0: 1/s 27.25, bias -5, 20 pois
+05:48:16  INFO     neuron 1: 1/s 38.30, bias +6, 14 pois
+05:48:29  INFO     neuron 2: 1/s 36.80, bias +8, 13 pois
+05:48:43  INFO     neuron 3: 1/s 60.55, bias +18, 7 pois
+05:48:58  INFO     neuron 4: 1/s 28.50, bias +0, 11 pois
+05:49:09  INFO     neuron 5: 1/s 24.25, bias -2, 5 pois

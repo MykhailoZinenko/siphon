@@ -1,0 +1,87 @@
+{
+  "generated": "2026-09-21T17:23:17",
+  "profile": "/Users/mz/Desktop/bachelor_thesis/siphon/data/phase2_wide/act_profile",
+  "target": "/Users/mz/Desktop/bachelor_thesis/siphon/data/phase2_wide/sweep",
+  "neurons": [
+    {
+      "neuron": 0,
+      "bias": -80,
+      "inv_scale": 15.0,
+      "scale": 0.06666666666666667,
+      "pois": []
+    },
+    {
+      "neuron": 1,
+      "bias": -80,
+      "inv_scale": 15.0,
+      "scale": 0.06666666666666667,
+      "pois": []
+    },
+    {
+      "neuron": 2,
+      "bias": -60,
+      "inv_scale": 23.200000000000117,
+      "scale": 0.04310344827586185,
+      "pois": [
+        7913,
+        7917,
+        7767,
+        7771,
+        7776,
+        7780,
+        7783,
+        7787,
+        7763,
+        7811,
+        7806,
+        7815,
+        7820,
+        7801,
+        7823,
+        7826,
+        7832,
+        7836,
+        7839,
+        7843
+      ]
+    },
+    {
+      "neuron": 3,
+      "bias": -63,
+      "inv_scale": 26.95000000000017,
+      "scale": 0.03710575139146544,
+      "pois": [
+        7973,
+        7976,
+        8025,
+        7979,
+        8028,
+        7957,
+        7961,
+        7969,
+        8051
+      ]
+    },
+    {
+      "neuron": 4,
+      "bias": -65,
+      "inv_scale": 25.45000000000015,
+      "scale": 0.03929273084479348,
+      "pois": [
+        8017
+      ]
+    },
+    {
+      "neuron": 5,
+      "bias": -59,
+      "inv_scale": 33.30000000000026,
+      "scale": 0.030030030030029794,
+      "pois": [
+        8073,
+        8069,
+        8017,
+        8013
+      ]
+    }
+  ]
+}

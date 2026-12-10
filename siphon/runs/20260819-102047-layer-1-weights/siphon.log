@@ -1,0 +1,84 @@
+10:20:47  INFO     1/11 building templates
+10:20:47  INFO     loading 7 profiling captures from campaign_column_c0
+10:20:47  INFO     locating each neuron's multiply
+10:20:47  INFO     points of interest, in execution order: [4237, 4857, 5477, 6057, 6717, 7337]
+10:20:47  INFO     building templates
+10:20:47  INFO     loading 7 profiling captures from campaign_column
+10:20:48  INFO     locating each neuron's multiply
+10:20:48  INFO     points of interest, in execution order: [4237, 4857, 5477, 6057, 6717, 7337]
+10:20:48  INFO     building templates
+10:20:48  INFO     loading 7 profiling captures from campaign_column_c5
+10:20:48  INFO     locating each neuron's multiply
+10:20:49  INFO     points of interest, in execution order: [4237, 4857, 5477, 6057, 6717, 7337]
+10:20:49  INFO     building templates
+10:20:49  INFO     2/11 column 0
+10:20:49  INFO     loading attack traces from attack_c0
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     loading attack traces from attack_c0
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     loading attack traces from attack_c0
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     3/11 column 1
+10:20:49  INFO     loading attack traces from attack
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     loading attack traces from attack
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     loading attack traces from attack
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     4/11 column 2
+10:20:49  INFO     loading attack traces from attack_c2
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     loading attack traces from attack_c2
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     loading attack traces from attack_c2
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     5/11 column 3
+10:20:49  INFO     loading attack traces from attack_c3
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     loading attack traces from attack_c3
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     loading attack traces from attack_c3
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     6/11 column 4
+10:20:49  INFO     loading attack traces from attack_c4
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     loading attack traces from attack_c4
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     loading attack traces from attack_c4
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     7/11 column 5
+10:20:49  INFO     loading attack traces from attack_c5
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     loading attack traces from attack_c5
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     loading attack traces from attack_c5
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     8/11 column 6
+10:20:49  INFO     loading attack traces from attack_c6
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     loading attack traces from attack_c6
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     loading attack traces from attack_c6
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     9/11 column 7
+10:20:49  INFO     loading attack traces from attack_c7
+10:20:49  INFO     scoring hypotheses
+10:20:49  INFO     loading attack traces from attack_c7
+10:20:49  INFO     scoring hypotheses
+10:20:50  INFO     loading attack traces from attack_c7
+10:20:50  INFO     scoring hypotheses
+10:20:50  INFO     10/11 column 8
+10:20:50  INFO     loading attack traces from attack_c8
+10:20:50  INFO     scoring hypotheses
+10:20:50  INFO     loading attack traces from attack_c8
+10:20:50  INFO     scoring hypotheses
+10:20:50  INFO     loading attack traces from attack_c8
+10:20:50  INFO     scoring hypotheses
+10:20:50  INFO     11/11 column 9
+10:20:50  INFO     loading attack traces from attack_c9
+10:20:50  INFO     scoring hypotheses
+10:20:50  INFO     loading attack traces from attack_c9
+10:20:50  INFO     scoring hypotheses
+10:20:50  INFO     loading attack traces from attack_c9
+10:20:50  INFO     scoring hypotheses
+10:20:50  INFO     4/60 weights recovered

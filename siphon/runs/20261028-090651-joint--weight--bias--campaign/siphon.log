@@ -1,0 +1,93 @@
+09:06:51  INFO     30 captures, 30 flash(es), 15000 traces
+09:06:51  INFO     1/30 b = -56, column 0 = [1, 1, 1, 1, 1, 1], rest zero, clone requant   flash 1/30
+09:06:53  INFO     scope ready
+09:06:58  INFO     flashed and verified
+09:07:12  INFO     2/30 b = -56, column 0 = [1, 2, 3, 4, 5, 6], rest zero, clone requant   flash 2/30
+09:07:13  INFO     scope ready
+09:07:18  INFO     flashed and verified
+09:07:32  INFO     3/30 b = -48, column 0 = [1, 1, 1, 1, 1, 1], rest zero, clone requant   flash 3/30
+09:07:34  INFO     scope ready
+09:07:39  INFO     flashed and verified
+09:07:53  INFO     4/30 b = -48, column 0 = [2, 3, 4, 5, 6, 7], rest zero, clone requant   flash 4/30
+09:07:55  INFO     scope ready
+09:08:00  INFO     flashed and verified
+09:08:14  INFO     5/30 b = -40, column 0 = [1, 1, 1, 1, 1, 1], rest zero, clone requant   flash 5/30
+09:08:16  INFO     scope ready
+09:08:21  INFO     flashed and verified
+09:08:35  INFO     6/30 b = -40, column 0 = [3, 4, 5, 6, 7, 1], rest zero, clone requant   flash 6/30
+09:08:36  INFO     scope ready
+09:08:41  INFO     flashed and verified
+09:08:56  INFO     7/30 b = -32, column 0 = [1, 1, 1, 1, 1, 1], rest zero, clone requant   flash 7/30
+09:08:58  INFO     scope ready
+09:09:03  INFO     flashed and verified
+09:09:17  INFO     8/30 b = -32, column 0 = [4, 5, 6, 7, 1, 2], rest zero, clone requant   flash 8/30
+09:09:20  INFO     scope ready
+09:09:25  INFO     flashed and verified
+09:09:39  INFO     9/30 b = -24, column 0 = [1, 1, 1, 1, 1, 1], rest zero, clone requant   flash 9/30
+09:09:40  INFO     scope ready
+09:09:45  INFO     flashed and verified
+09:09:59  INFO     10/30 b = -24, column 0 = [5, 6, 7, 1, 2, 3], rest zero, clone requant   flash 10/30
+09:10:01  INFO     scope ready
+09:10:06  INFO     flashed and verified
+09:10:20  INFO     11/30 b = -16, column 0 = [1, 1, 1, 1, 1, 1], rest zero, clone requant   flash 11/30
+09:10:21  INFO     scope ready
+09:10:26  INFO     flashed and verified
+09:10:41  INFO     12/30 b = -16, column 0 = [6, 7, 1, 2, 3, 4], rest zero, clone requant   flash 12/30
+09:10:43  INFO     scope ready
+09:10:48  INFO     flashed and verified
+09:11:02  INFO     13/30 b = -8, column 0 = [1, 1, 1, 1, 1, 1], rest zero, clone requant   flash 13/30
+09:11:04  INFO     scope ready
+09:11:09  INFO     flashed and verified
+09:11:23  INFO     14/30 b = -8, column 0 = [7, 1, 2, 3, 4, 5], rest zero, clone requant   flash 14/30
+09:11:24  INFO     scope ready
+09:11:29  INFO     flashed and verified
+09:11:44  INFO     15/30 b = +0, column 0 = [1, 1, 1, 1, 1, 1], rest zero, clone requant   flash 15/30
+09:11:45  INFO     scope ready
+09:11:50  INFO     flashed and verified
+09:12:04  INFO     16/30 b = +0, column 0 = [1, 2, 3, 4, 5, 6], rest zero, clone requant   flash 16/30
+09:12:06  INFO     scope ready
+09:12:11  INFO     flashed and verified
+09:12:25  INFO     17/30 b = +8, column 0 = [1, 1, 1, 1, 1, 1], rest zero, clone requant   flash 17/30
+09:12:27  INFO     scope ready
+09:12:32  INFO     flashed and verified
+09:12:46  INFO     18/30 b = +8, column 0 = [2, 3, 4, 5, 6, 7], rest zero, clone requant   flash 18/30
+09:12:48  INFO     scope ready
+09:12:53  INFO     flashed and verified
+09:13:07  INFO     19/30 b = +16, column 0 = [1, 1, 1, 1, 1, 1], rest zero, clone requant   flash 19/30
+09:13:09  INFO     scope ready
+09:13:14  INFO     flashed and verified
+09:13:28  INFO     20/30 b = +16, column 0 = [3, 4, 5, 6, 7, 1], rest zero, clone requant   flash 20/30
+09:13:29  INFO     scope ready
+09:13:35  INFO     flashed and verified
+09:13:49  INFO     21/30 b = +24, column 0 = [1, 1, 1, 1, 1, 1], rest zero, clone requant   flash 21/30
+09:13:50  INFO     scope ready
+09:13:55  INFO     flashed and verified
+09:14:09  INFO     22/30 b = +24, column 0 = [4, 5, 6, 7, 1, 2], rest zero, clone requant   flash 22/30
+09:14:11  INFO     scope ready
+09:14:16  INFO     flashed and verified
+09:14:30  INFO     23/30 b = +32, column 0 = [1, 1, 1, 1, 1, 1], rest zero, clone requant   flash 23/30
+09:14:32  INFO     scope ready
+09:14:37  INFO     flashed and verified
+09:14:51  INFO     24/30 b = +32, column 0 = [5, 6, 7, 1, 2, 3], rest zero, clone requant   flash 24/30
+09:14:54  INFO     scope ready
+09:14:59  INFO     flashed and verified
+09:15:14  INFO     25/30 b = +40, column 0 = [1, 1, 1, 1, 1, 1], rest zero, clone requant   flash 25/30
+09:15:16  INFO     scope ready
+09:15:21  INFO     flashed and verified
+09:15:36  INFO     26/30 b = +40, column 0 = [6, 7, 1, 2, 3, 4], rest zero, clone requant   flash 26/30
+09:15:37  INFO     scope ready
+09:15:42  INFO     flashed and verified
+09:15:56  INFO     27/30 b = +48, column 0 = [1, 1, 1, 1, 1, 1], rest zero, clone requant   flash 27/30
+09:15:58  INFO     scope ready
+09:16:03  INFO     flashed and verified
+09:16:18  INFO     28/30 b = +48, column 0 = [7, 1, 2, 3, 4, 5], rest zero, clone requant   flash 28/30
+09:16:20  INFO     scope ready
+09:16:25  INFO     flashed and verified
+09:16:41  INFO     29/30 b = +56, column 0 = [1, 1, 1, 1, 1, 1], rest zero, clone requant   flash 29/30
+09:16:43  INFO     scope ready
+09:16:48  INFO     flashed and verified
+09:17:05  INFO     30/30 b = +56, column 0 = [1, 2, 3, 4, 5, 6], rest zero, clone requant   flash 30/30
+09:17:06  INFO     scope ready
+09:17:11  INFO     flashed and verified
+09:17:29  INFO     firmware restored
+09:17:29  INFO     joint campaign complete

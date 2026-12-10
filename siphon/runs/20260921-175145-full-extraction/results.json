@@ -1,0 +1,120 @@
+{
+  "generated": "2026-09-21T18:18:42",
+  "model": {
+    "L1_W": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        -2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        -2,
+        -2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        -2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "L1_B": [
+      -80,
+      -80,
+      -60,
+      -63,
+      -65,
+      -59
+    ],
+    "L1_inv_scale": [
+      15.0,
+      15.0,
+      23.200000000000117,
+      26.95000000000017,
+      25.45000000000015,
+      33.30000000000026
+    ],
+    "L2_W": [
+      0,
+      0,
+      2,
+      -1,
+      -2,
+      2
+    ],
+    "L2_B": [
+      0
+    ],
+    "note": "L2 scale not recovered; it does not affect decisions"
+  },
+  "score": {
+    "l1_weights": 60,
+    "l1_weights_total": 60,
+    "l1_bias_exact": 2,
+    "l2_weights": 5,
+    "l2_weights_total": 6,
+    "l2_bias_exact": true,
+    "hidden_vector_exact": 0.97846,
+    "activations_exact": 0.99638,
+    "decision_agreement": 0.92698,
+    "samples": 50000
+  },
+  "truth": "/Users/mz/Desktop/bachelor_thesis/siphon/data/phase2/truth.json"
+}

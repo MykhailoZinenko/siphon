@@ -1,0 +1,9 @@
+08:36:05  INFO     1/2 building templates
+08:36:05  INFO     loading 8 profiling captures from camp_control
+08:36:22  INFO     locating each neuron's multiply (snr)
+08:36:22  INFO     points of interest, in execution order: [4397, 5177, 5957, 6737, 7517, 8297]
+08:36:22  INFO     building templates keyed on v
+08:36:22  INFO     2/2 column 0
+08:36:22  INFO     loading attack traces from attack
+08:36:25  INFO     scoring hypotheses
+08:36:25  INFO     6/6 weights recovered

@@ -1,0 +1,111 @@
+08:51:59  INFO     1/8 layer-1 attack sets (10 to capture, 0 on disk)
+08:51:59  INFO     10 captures, 1 flash(es), 10000 traces
+08:51:59  INFO     real parameters in place
+08:52:00  INFO     scope ready
+08:52:05  INFO     flashed and verified
+08:56:40  INFO     firmware restored
+08:56:40  INFO     2/8 recovering layer-1 weights
+08:56:40  INFO     loading 8 profiling captures from camp_z0
+08:56:58  INFO     locating each neuron's multiply
+08:56:59  INFO     points of interest, in execution order: [3690, 4233, 4813, 5437, 6717, 7333]
+08:56:59  INFO     building templates
+08:56:59  INFO     loading 8 profiling captures from camp_z1
+08:57:16  INFO     locating each neuron's multiply
+08:57:18  INFO     points of interest, in execution order: [3737, 4233, 4817, 5437, 6717, 7334]
+08:57:18  INFO     building templates
+08:57:18  INFO     loading 8 profiling captures from camp_z5
+08:57:36  INFO     locating each neuron's multiply
+08:57:37  INFO     points of interest, in execution order: [4233, 4541, 4892, 5437, 6717, 7333]
+08:57:37  INFO     building templates
+08:57:37  INFO     column 0
+08:57:37  INFO     loading attack traces from attack_c0
+08:57:38  INFO     scoring hypotheses
+08:57:38  INFO     loading attack traces from attack_c0
+08:57:38  INFO     scoring hypotheses
+08:57:38  INFO     loading attack traces from attack_c0
+08:57:38  INFO     scoring hypotheses
+08:57:38  INFO     campaigns disagreed on neuron(s) [0, 2]
+08:57:38  INFO     column 1
+08:57:38  INFO     loading attack traces from attack_c1
+08:57:38  INFO     scoring hypotheses
+08:57:39  INFO     loading attack traces from attack_c1
+08:57:39  INFO     scoring hypotheses
+08:57:39  INFO     loading attack traces from attack_c1
+08:57:39  INFO     scoring hypotheses
+08:57:39  INFO     campaigns disagreed on neuron(s) [0, 1, 2]
+08:57:39  INFO     column 2
+08:57:39  INFO     loading attack traces from attack_c2
+08:57:39  INFO     scoring hypotheses
+08:57:39  INFO     loading attack traces from attack_c2
+08:57:39  INFO     scoring hypotheses
+08:57:39  INFO     loading attack traces from attack_c2
+08:57:39  INFO     scoring hypotheses
+08:57:39  INFO     campaigns disagreed on neuron(s) [0, 2]
+08:57:39  INFO     column 3
+08:57:39  INFO     loading attack traces from attack_c3
+08:57:40  INFO     scoring hypotheses
+08:57:40  INFO     loading attack traces from attack_c3
+08:57:40  INFO     scoring hypotheses
+08:57:40  INFO     loading attack traces from attack_c3
+08:57:40  INFO     scoring hypotheses
+08:57:40  INFO     campaigns disagreed on neuron(s) [0, 1, 2]
+08:57:40  INFO     column 4
+08:57:40  INFO     loading attack traces from attack_c4
+08:57:41  INFO     scoring hypotheses
+08:57:41  INFO     loading attack traces from attack_c4
+08:57:41  INFO     scoring hypotheses
+08:57:41  INFO     loading attack traces from attack_c4
+08:57:41  INFO     scoring hypotheses
+08:57:41  INFO     campaigns disagreed on neuron(s) [0, 2, 4]
+08:57:41  INFO     column 5
+08:57:41  INFO     loading attack traces from attack_c5
+08:57:42  INFO     scoring hypotheses
+08:57:42  INFO     loading attack traces from attack_c5
+08:57:42  INFO     scoring hypotheses
+08:57:42  INFO     loading attack traces from attack_c5
+08:57:42  INFO     scoring hypotheses
+08:57:42  INFO     campaigns disagreed on neuron(s) [0, 1, 2]
+08:57:42  INFO     column 6
+08:57:42  INFO     loading attack traces from attack_c6
+08:57:42  INFO     scoring hypotheses
+08:57:42  INFO     loading attack traces from attack_c6
+08:57:42  INFO     scoring hypotheses
+08:57:42  INFO     loading attack traces from attack_c6
+08:57:42  INFO     scoring hypotheses
+08:57:43  INFO     campaigns disagreed on neuron(s) [0]
+08:57:43  INFO     column 7
+08:57:43  INFO     loading attack traces from attack_c7
+08:57:43  INFO     scoring hypotheses
+08:57:43  INFO     loading attack traces from attack_c7
+08:57:43  INFO     scoring hypotheses
+08:57:43  INFO     loading attack traces from attack_c7
+08:57:43  INFO     scoring hypotheses
+08:57:43  INFO     campaigns disagreed on neuron(s) [0, 2]
+08:57:43  INFO     column 8
+08:57:43  INFO     loading attack traces from attack_c8
+08:57:44  INFO     scoring hypotheses
+08:57:44  INFO     loading attack traces from attack_c8
+08:57:44  INFO     scoring hypotheses
+08:57:44  INFO     loading attack traces from attack_c8
+08:57:44  INFO     scoring hypotheses
+08:57:44  INFO     campaigns disagreed on neuron(s) [0, 2]
+08:57:44  INFO     column 9
+08:57:44  INFO     loading attack traces from attack_c9
+08:57:45  INFO     scoring hypotheses
+08:57:45  INFO     loading attack traces from attack_c9
+08:57:45  INFO     scoring hypotheses
+08:57:45  INFO     loading attack traces from attack_c9
+08:57:45  INFO     scoring hypotheses
+08:57:45  INFO     campaigns disagreed on neuron(s) [1, 2]
+08:57:45  INFO     W1 = [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, -2, 0, 0, 0, 2, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [7, 7, -7, 7, 1, -7, 1, -7, -7, -7], [-1, -1, -1, 2, 2, 1, 1, -1, 1, -1]]
+08:57:45  INFO     3/8 accumulator sweep and activation profile
+08:57:45  INFO     1 captures, 1 flash(es), 3000 traces
+08:57:45  INFO     real parameters in place
+08:57:46  INFO     scope ready
+08:57:51  INFO     flashed and verified
+08:59:15  INFO     firmware restored
+08:59:15  INFO     1 captures, 1 flash(es), 3000 traces
+08:59:15  INFO     clone: b = 0, 1/s = 50
+08:59:17  INFO     scope ready
+08:59:22  INFO     flashed and verified
+08:59:49  INFO     firmware restored

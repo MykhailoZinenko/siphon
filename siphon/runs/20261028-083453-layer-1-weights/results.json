@@ -1,0 +1,25 @@
+{
+  "generated": "2026-10-28T08:35:16",
+  "columns": [
+    0
+  ],
+  "recovered": 2,
+  "total": 6,
+  "per_column": {
+    "0": 2
+  },
+  "profiling": {
+    "0": "/Users/mz/Desktop/bachelor_thesis/siphon/data/volatile/camp_control"
+  },
+  "votes": {},
+  "weights": {
+    "0": [
+      -6,
+      1,
+      -2,
+      2,
+      0,
+      -4
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+20:56:17  INFO     16 captures, 16 flash(es), 16000 traces
+20:56:17  INFO     1/16 column 0 = [0, 1, 2, 3, 4, 5], rest zero   flash 1/16
+20:56:21  INFO     scope ready
+20:56:26  INFO     flashed and verified
+20:57:07  INFO     2/16 column 0 = [1, 2, 3, 4, 5, 6], rest zero   flash 2/16
+20:57:10  INFO     scope ready
+20:57:14  INFO     flashed and verified
+20:58:04  INFO     3/16 column 0 = [2, 3, 4, 5, 6, 7], rest zero   flash 3/16
+20:58:08  INFO     scope ready
+20:58:13  INFO     flashed and verified
+20:58:54  INFO     4/16 column 0 = [3, 4, 5, 6, 7, 8], rest zero   flash 4/16
+20:58:56  INFO     scope ready
+20:59:01  INFO     flashed and verified
+20:59:37  INFO     5/16 column 0 = [4, 5, 6, 7, 8, 9], rest zero   flash 5/16
+20:59:38  INFO     scope ready
+20:59:44  INFO     flashed and verified
+21:00:19  INFO     6/16 column 0 = [5, 6, 7, 8, 9, 10], rest zero   flash 6/16
+21:00:21  INFO     scope ready
+21:00:26  INFO     flashed and verified
+21:01:04  INFO     7/16 column 0 = [6, 7, 8, 9, 10, 11], rest zero   flash 7/16
+21:01:07  INFO     scope ready
+21:01:12  INFO     flashed and verified
+21:01:44  INFO     8/16 column 0 = [7, 8, 9, 10, 11, 12], rest zero   flash 8/16
+21:01:46  INFO     scope ready
+21:01:51  INFO     flashed and verified
+21:02:22  INFO     9/16 column 0 = [8, 9, 10, 11, 12, 13], rest zero   flash 9/16
+21:02:25  INFO     scope ready
+21:02:30  INFO     flashed and verified
+21:03:07  INFO     10/16 column 0 = [9, 10, 11, 12, 13, 14], rest zero   flash 10/16
+21:03:09  INFO     scope ready
+21:03:14  INFO     flashed and verified
+21:03:51  INFO     11/16 column 0 = [10, 11, 12, 13, 14, 15], rest zero   flash 11/16
+21:03:54  INFO     scope ready
+21:03:59  INFO     flashed and verified
+21:04:34  INFO     12/16 column 0 = [11, 12, 13, 14, 15, 0], rest zero   flash 12/16
+21:04:36  INFO     scope ready
+21:04:41  INFO     flashed and verified
+21:05:10  INFO     13/16 column 0 = [12, 13, 14, 15, 0, 1], rest zero   flash 13/16
+21:05:12  INFO     scope ready
+21:05:17  INFO     flashed and verified
+21:05:44  INFO     14/16 column 0 = [13, 14, 15, 0, 1, 2], rest zero   flash 14/16
+21:05:46  INFO     scope ready
+21:05:51  INFO     flashed and verified
+21:06:18  INFO     15/16 column 0 = [14, 15, 0, 1, 2, 3], rest zero   flash 15/16
+21:06:20  INFO     scope ready
+21:06:25  INFO     flashed and verified
+21:06:52  INFO     16/16 column 0 = [15, 0, 1, 2, 3, 4], rest zero   flash 16/16
+21:06:54  INFO     scope ready
+21:06:59  INFO     flashed and verified
+21:07:31  INFO     firmware restored
+21:07:31  INFO     campaign complete

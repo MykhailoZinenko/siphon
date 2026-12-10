@@ -1,0 +1,13 @@
+03:04:58  INFO     loading 7 profiling captures from campaign_column
+03:04:58  INFO     locating each neuron's multiply
+03:05:00  INFO     points of interest, in execution order: [4233, 4813, 5433, 6053, 6717, 7334]
+03:05:00  INFO     building templates
+03:05:00  INFO     loading attack traces from attack
+03:05:00  INFO     scoring hypotheses
+03:05:00  INFO     neuron 0: true +4, recovered +4, margin 731.1, coverage 1.00
+03:05:00  INFO     neuron 1: true -7, recovered -7, margin 20999.5, coverage 1.00
+03:05:00  INFO     neuron 2: true +5, recovered +5, margin 1130.1, coverage 1.00
+03:05:00  INFO     neuron 3: true +3, recovered +3, margin 33595.6, coverage 1.00
+03:05:00  INFO     neuron 4: true -4, recovered -4, margin 93351.7, coverage 1.00
+03:05:00  INFO     neuron 5: true -1, recovered -1, margin 4497.3, coverage 1.00
+03:05:00  INFO     recovered 6/6

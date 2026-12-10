@@ -1,0 +1,5 @@
+19:20:55  INFO     1/4 loading 8 profiling captures from camp_target
+19:20:55  INFO     2/4 snr profile per neuron
+19:20:56  INFO     3/4 tvla profile per neuron
+19:20:57  INFO     4/4 tvla-capture profile per neuron
+19:20:57  INFO     sample choices compared

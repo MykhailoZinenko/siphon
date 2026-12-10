@@ -1,0 +1,39 @@
+02:47:50  INFO     loading 7 profiling captures from campaign_column_c0
+02:47:50  INFO     locating each neuron's multiply
+02:47:52  INFO     points of interest, in execution order: [4233, 4813, 5433, 6053, 6717, 7333]
+02:47:52  INFO     building templates
+02:47:52  INFO     loading 7 profiling captures from campaign_column
+02:47:52  INFO     locating each neuron's multiply
+02:47:53  INFO     points of interest, in execution order: [4233, 4813, 5433, 6053, 6717, 7334]
+02:47:53  INFO     building templates
+02:47:53  INFO     loading 7 profiling captures from campaign_column_c5
+02:47:53  INFO     locating each neuron's multiply
+02:47:55  INFO     points of interest, in execution order: [4233, 4813, 5433, 6053, 6717, 7333]
+02:47:55  INFO     building templates
+02:47:55  INFO     loading attack traces from attack_c0
+02:47:55  INFO     scoring hypotheses
+02:47:55  INFO     profile x0 -> attack x0: 6/6
+02:47:55  INFO     loading attack traces from attack
+02:47:55  INFO     scoring hypotheses
+02:47:55  INFO     profile x0 -> attack x1: 6/6
+02:47:55  INFO     loading attack traces from attack_c5
+02:47:55  INFO     scoring hypotheses
+02:47:55  INFO     profile x0 -> attack x5: 6/6
+02:47:55  INFO     loading attack traces from attack_c0
+02:47:55  INFO     scoring hypotheses
+02:47:55  INFO     profile x1 -> attack x0: 6/6
+02:47:55  INFO     loading attack traces from attack
+02:47:55  INFO     scoring hypotheses
+02:47:55  INFO     profile x1 -> attack x1: 6/6
+02:47:55  INFO     loading attack traces from attack_c5
+02:47:55  INFO     scoring hypotheses
+02:47:55  INFO     profile x1 -> attack x5: 6/6
+02:47:55  INFO     loading attack traces from attack_c0
+02:47:55  INFO     scoring hypotheses
+02:47:55  INFO     profile x5 -> attack x0: 6/6
+02:47:55  INFO     loading attack traces from attack
+02:47:55  INFO     scoring hypotheses
+02:47:55  INFO     profile x5 -> attack x1: 6/6
+02:47:55  INFO     loading attack traces from attack_c5
+02:47:55  INFO     scoring hypotheses
+02:47:55  INFO     profile x5 -> attack x5: 6/6

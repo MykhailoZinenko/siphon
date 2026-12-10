@@ -1,0 +1,16 @@
+07:25:25  INFO     capture 0: L2_B = -24
+07:25:26  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:26:52  INFO     saved 3000 traces to b0
+07:26:52  INFO     capture 1: L2_B = -12
+07:26:53  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:28:22  INFO     saved 3000 traces to b1
+07:28:22  INFO     capture 2: L2_B = 0
+07:28:23  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:29:51  INFO     saved 3000 traces to b2
+07:29:51  INFO     capture 3: L2_B = 12
+07:29:52  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:31:19  INFO     saved 3000 traces to b3
+07:31:19  INFO     capture 4: L2_B = 24
+07:31:21  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:32:49  INFO     saved 3000 traces to b4
+07:32:50  INFO     firmware config restored

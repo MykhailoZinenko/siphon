@@ -1,0 +1,9 @@
+19:21:57  INFO     1/2 building templates
+19:21:57  INFO     loading 8 profiling captures from camp_target
+19:21:57  INFO     locating each neuron's multiply (tvla-capture)
+19:21:58  INFO     points of interest, in execution order: [4237, 4781, 5477, 6677, 7337, 7917]
+19:21:58  INFO     building templates keyed on v
+19:21:58  INFO     2/2 column 0
+19:21:58  INFO     loading attack traces from attack
+19:21:58  INFO     scoring hypotheses
+19:21:58  INFO     1/6 weights recovered

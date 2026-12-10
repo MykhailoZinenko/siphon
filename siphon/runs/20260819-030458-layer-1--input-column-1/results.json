@@ -1,0 +1,90 @@
+{
+  "generated": "2026-08-19T03:05:00",
+  "config": {
+    "name": "layer 1, input column 1",
+    "column": 1,
+    "neurons": 6,
+    "profiling": "/Users/mz/Desktop/bachelor_thesis/siphon/data/rebuilt_firmware/campaign_column",
+    "profiling_column": 1,
+    "transferred": false,
+    "attack": "/Users/mz/Desktop/bachelor_thesis/siphon/data/rebuilt_firmware/attack",
+    "attack_traces": 300,
+    "pois_per_neuron": 1
+  },
+  "recovered": 6,
+  "total": 6,
+  "neurons": [
+    {
+      "neuron": 0,
+      "poi": [
+        4233
+      ],
+      "true": 4,
+      "recovered": 4,
+      "margin": 731.1159276102212,
+      "templates": 50,
+      "coverage": 1.0,
+      "correct": true
+    },
+    {
+      "neuron": 1,
+      "poi": [
+        4813
+      ],
+      "true": -7,
+      "recovered": -7,
+      "margin": 20999.47116151701,
+      "templates": 50,
+      "coverage": 1.0,
+      "correct": true
+    },
+    {
+      "neuron": 2,
+      "poi": [
+        5433
+      ],
+      "true": 5,
+      "recovered": 5,
+      "margin": 1130.1372758296607,
+      "templates": 50,
+      "coverage": 1.0,
+      "correct": true
+    },
+    {
+      "neuron": 3,
+      "poi": [
+        6053
+      ],
+      "true": 3,
+      "recovered": 3,
+      "margin": 33595.6137069337,
+      "templates": 50,
+      "coverage": 1.0,
+      "correct": true
+    },
+    {
+      "neuron": 4,
+      "poi": [
+        6717
+      ],
+      "true": -4,
+      "recovered": -4,
+      "margin": 93351.66682415709,
+      "templates": 50,
+      "coverage": 1.0,
+      "correct": true
+    },
+    {
+      "neuron": 5,
+      "poi": [
+        7334
+      ],
+      "true": -1,
+      "recovered": -1,
+      "margin": 4497.252264497054,
+      "templates": 50,
+      "coverage": 1.0,
+      "correct": true
+    }
+  ]
+}

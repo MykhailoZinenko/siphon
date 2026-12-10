@@ -1,0 +1,45 @@
+02:58:24  INFO     loading 7 profiling captures from campaign_column
+02:58:24  INFO     locating each neuron's multiply
+02:58:26  INFO     points of interest, in execution order: [4233, 4813, 5433, 6053, 6717, 7334]
+02:58:26  INFO     building templates
+02:58:26  INFO     column 0
+02:58:26  INFO     loading attack traces from attack_c0
+02:58:26  INFO     scoring hypotheses
+02:58:26  INFO     column 0: 6/6
+02:58:26  INFO     column 1
+02:58:26  INFO     loading attack traces from attack
+02:58:26  INFO     scoring hypotheses
+02:58:26  INFO     column 1: 6/6
+02:58:26  INFO     column 2
+02:58:26  INFO     loading attack traces from attack_c2
+02:58:26  INFO     scoring hypotheses
+02:58:26  INFO     column 2: 6/6
+02:58:26  INFO     column 3
+02:58:26  INFO     loading attack traces from attack_c3
+02:58:27  INFO     scoring hypotheses
+02:58:27  INFO     column 3: 6/6
+02:58:27  INFO     column 4
+02:58:27  INFO     loading attack traces from attack_c4
+02:58:28  INFO     scoring hypotheses
+02:58:28  INFO     column 4: 6/6
+02:58:28  INFO     column 5
+02:58:28  INFO     loading attack traces from attack_c5
+02:58:28  INFO     scoring hypotheses
+02:58:28  INFO     column 5: 6/6
+02:58:28  INFO     column 6
+02:58:28  INFO     loading attack traces from attack_c6
+02:58:28  INFO     scoring hypotheses
+02:58:28  INFO     column 6: 6/6
+02:58:28  INFO     column 7
+02:58:28  INFO     loading attack traces from attack_c7
+02:58:29  INFO     scoring hypotheses
+02:58:29  INFO     column 7: 6/6
+02:58:29  INFO     column 8
+02:58:29  INFO     loading attack traces from attack_c8
+02:58:30  INFO     scoring hypotheses
+02:58:30  INFO     column 8: 6/6
+02:58:30  INFO     column 9
+02:58:30  INFO     loading attack traces from attack_c9
+02:58:30  INFO     scoring hypotheses
+02:58:30  INFO     column 9: 5/6
+02:58:30  INFO     recovered 59/60

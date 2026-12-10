@@ -407,8 +407,9 @@ on the same board. On the MNIST neuron 732 of 784 weights are recovered exactly
 from a campaign using none of the victim's weights and none of its inputs, but
 assuming four of its constants: its bias, its two requantisation parameters and
 its output zero point. A swept-bias campaign removes the bias from that list,
-recovering it blind and exactly from a grid of 33\,533 candidates, and recovers
-757 of 784 weights, 96.6\%, which resampling holds at 93--94\%. Profiling and
+recovering it blind and exactly from a grid of 765 candidates and recovering
+757 of 784 weights, 96.6\%, which resampling holds at 93--94\%. Eight times as
+many flashes widen that grid to 33\,533 candidates at 753 weights, 96.0\%. Profiling and
 attack used one physical device throughout; transfer between physically
 distinct devices was not evaluated.
 
@@ -1056,9 +1057,10 @@ stopy pochádzajú z jedinej prošivky obete, takže na bod existuje jediný pos
 úrovne spoločný pre všetkých 784 opytovaných indexov. Posun na index je
 pohltiteľný a je zmerane neidentifikovateľný; spoločný posun nie je.
 
-Posun obete vychádza presne, na prvom mieste z 33 533 kandidátov, a váh je
+Posun obete vychádza presne, na prvom mieste zo 765 kandidátov, a váh je
 presne získaných 757 zo 784, teda 96,6 percenta, čo prevzorkovanie drží na 93
-až 94 percentách. Tento výsledok teda prekonáva predchádzajúcich 93,4 percenta
+až 94 percentách. Osemkrát viac prošiviek rozšíri mriežku na 33 533 kandidátov
+pri 753 váhach, teda 96,0 percenta. Tento výsledok teda prekonáva predchádzajúcich 93,4 percenta
 a pritom predpokladá o jednu konštantu menej.
 
 Cena sa platí v počte prošiviek. Šírka slepého prehľadávania je
@@ -1555,9 +1557,10 @@ multiply-accumulate (Figure~\ref{fig:looptiming}).
 
 Four quantities leak at distinguishable times, and confusing them cost several
 wrong conclusions. At sample 264 the operand is fetched; at 268 the
-product is formed; in the loop body the accumulator leaks at a
-signal-to-noise ratio of 2--7; and after the loop, the requantisation branch
-leaks at 200--390 but is two-valued and correlates at $0.00$ with the
+product is formed; in the loop body the accumulator leaks unevenly, with a median
+per-iteration peak signal-to-noise ratio of $1.1$, about a quarter of the
+784 iterations above $2$ and the strongest near $9$; and after the loop, the requantisation branch
+leaks at a signal-to-noise ratio near $280$ but is two-valued and correlates at $0.00$ with the
 accumulator, carrying one bit. The capture in which the attacked weight is set
 to zero identifies the operand samples for free: the product is identically zero
 there, so any dependence on the stimulus at those samples is the operand being
@@ -2363,6 +2366,11 @@ siphon/
   tests/          the test suite, 148 passing and 2 skipped
   configs/        one file per attacked column or experiment
   setups/         named device, target, method and window records
+  runs/           117 run records: the config snapshot, machine-readable
+                  results, report and log of every scored run
+figures/husky/data/
+                  the plotted points of every figure, as CSV, with the
+                  script that regenerates them
   firmware/
     husky/        MNIST neuron for the SAM4S, adapted from the reference
                   implementation; the pristine parameter header and the
@@ -2374,7 +2382,7 @@ siphon/
 Not included, and why. \texttt{siphon/data} holds the power traces, which are
 too large to submit and are not needed to read the thesis or to run the test
 suite; the analysis commands that consume them report that the data is absent.
-\texttt{siphon/runs} holds the per-run records and is likewise local. The
+The
 vendored third-party firmware retained here is limited to what the two builds
 actually compile. Also absent: the working notes, the one-off exploration
 scripts, and the figures the thesis does not cite, several of which have no

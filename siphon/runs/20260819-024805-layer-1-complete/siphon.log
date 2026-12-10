@@ -1,0 +1,17 @@
+02:48:05  INFO     loading 7 profiling captures from campaign_column
+02:48:05  INFO     locating each neuron's multiply
+02:48:07  INFO     points of interest, in execution order: [4233, 4813, 5433, 6053, 6717, 7334]
+02:48:07  INFO     building templates
+02:48:07  INFO     column 0
+02:48:07  INFO     loading attack traces from attack_c0
+02:48:07  INFO     scoring hypotheses
+02:48:07  INFO     column 0: 6/6
+02:48:07  INFO     column 1
+02:48:07  INFO     loading attack traces from attack
+02:48:07  INFO     scoring hypotheses
+02:48:07  INFO     column 1: 6/6
+02:48:07  INFO     column 5
+02:48:07  INFO     loading attack traces from attack_c5
+02:48:07  INFO     scoring hypotheses
+02:48:07  INFO     column 5: 6/6
+02:48:07  INFO     recovered 18/18

@@ -1,0 +1,15 @@
+02:51:32  INFO     flashing simpleserial-target-CWLITEARM.hex
+02:51:38  INFO     column 2 -> attack_c2
+02:52:05  INFO     saved 1000 traces to attack_c2
+02:52:05  INFO     column 3 -> attack_c3
+02:52:32  INFO     saved 1000 traces to attack_c3
+02:52:32  INFO     column 4 -> attack_c4
+02:53:00  INFO     saved 1000 traces to attack_c4
+02:53:00  INFO     column 6 -> attack_c6
+02:53:28  INFO     saved 1000 traces to attack_c6
+02:53:28  INFO     column 7 -> attack_c7
+02:53:54  INFO     saved 1000 traces to attack_c7
+02:53:54  INFO     column 8 -> attack_c8
+02:54:21  INFO     saved 1000 traces to attack_c8
+02:54:21  INFO     column 9 -> attack_c9
+02:54:48  INFO     saved 1000 traces to attack_c9

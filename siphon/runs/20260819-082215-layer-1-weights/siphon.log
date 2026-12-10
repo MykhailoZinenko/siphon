@@ -1,0 +1,84 @@
+08:22:15  INFO     1/11 building templates
+08:22:15  INFO     loading 7 profiling captures from campaign_column_c0
+08:22:15  INFO     locating each neuron's multiply
+08:22:17  INFO     points of interest, in execution order: [4233, 4813, 5433, 6053, 6717, 7333]
+08:22:17  INFO     building templates
+08:22:17  INFO     loading 7 profiling captures from campaign_column
+08:22:17  INFO     locating each neuron's multiply
+08:22:19  INFO     points of interest, in execution order: [4233, 4813, 5433, 6053, 6717, 7334]
+08:22:19  INFO     building templates
+08:22:19  INFO     loading 7 profiling captures from campaign_column_c5
+08:22:19  INFO     locating each neuron's multiply
+08:22:20  INFO     points of interest, in execution order: [4233, 4813, 5433, 6053, 6717, 7333]
+08:22:20  INFO     building templates
+08:22:20  INFO     2/11 column 0
+08:22:20  INFO     loading attack traces from attack_c0
+08:22:20  INFO     scoring hypotheses
+08:22:20  INFO     loading attack traces from attack_c0
+08:22:20  INFO     scoring hypotheses
+08:22:20  INFO     loading attack traces from attack_c0
+08:22:20  INFO     scoring hypotheses
+08:22:20  INFO     3/11 column 1
+08:22:20  INFO     loading attack traces from attack
+08:22:20  INFO     scoring hypotheses
+08:22:20  INFO     loading attack traces from attack
+08:22:20  INFO     scoring hypotheses
+08:22:20  INFO     loading attack traces from attack
+08:22:20  INFO     scoring hypotheses
+08:22:20  INFO     4/11 column 2
+08:22:20  INFO     loading attack traces from attack_c2
+08:22:20  INFO     scoring hypotheses
+08:22:20  INFO     loading attack traces from attack_c2
+08:22:20  INFO     scoring hypotheses
+08:22:20  INFO     loading attack traces from attack_c2
+08:22:20  INFO     scoring hypotheses
+08:22:20  INFO     5/11 column 3
+08:22:20  INFO     loading attack traces from attack_c3
+08:22:20  INFO     scoring hypotheses
+08:22:20  INFO     loading attack traces from attack_c3
+08:22:20  INFO     scoring hypotheses
+08:22:20  INFO     loading attack traces from attack_c3
+08:22:20  INFO     scoring hypotheses
+08:22:20  INFO     6/11 column 4
+08:22:20  INFO     loading attack traces from attack_c4
+08:22:20  INFO     scoring hypotheses
+08:22:20  INFO     loading attack traces from attack_c4
+08:22:20  INFO     scoring hypotheses
+08:22:21  INFO     loading attack traces from attack_c4
+08:22:21  INFO     scoring hypotheses
+08:22:21  INFO     7/11 column 5
+08:22:21  INFO     loading attack traces from attack_c5
+08:22:21  INFO     scoring hypotheses
+08:22:21  INFO     loading attack traces from attack_c5
+08:22:21  INFO     scoring hypotheses
+08:22:21  INFO     loading attack traces from attack_c5
+08:22:21  INFO     scoring hypotheses
+08:22:21  INFO     8/11 column 6
+08:22:21  INFO     loading attack traces from attack_c6
+08:22:21  INFO     scoring hypotheses
+08:22:21  INFO     loading attack traces from attack_c6
+08:22:21  INFO     scoring hypotheses
+08:22:21  INFO     loading attack traces from attack_c6
+08:22:21  INFO     scoring hypotheses
+08:22:21  INFO     9/11 column 7
+08:22:21  INFO     loading attack traces from attack_c7
+08:22:21  INFO     scoring hypotheses
+08:22:21  INFO     loading attack traces from attack_c7
+08:22:21  INFO     scoring hypotheses
+08:22:21  INFO     loading attack traces from attack_c7
+08:22:21  INFO     scoring hypotheses
+08:22:21  INFO     10/11 column 8
+08:22:21  INFO     loading attack traces from attack_c8
+08:22:21  INFO     scoring hypotheses
+08:22:21  INFO     loading attack traces from attack_c8
+08:22:21  INFO     scoring hypotheses
+08:22:21  INFO     loading attack traces from attack_c8
+08:22:21  INFO     scoring hypotheses
+08:22:21  INFO     11/11 column 9
+08:22:21  INFO     loading attack traces from attack_c9
+08:22:21  INFO     scoring hypotheses
+08:22:21  INFO     loading attack traces from attack_c9
+08:22:21  INFO     scoring hypotheses
+08:22:21  INFO     loading attack traces from attack_c9
+08:22:21  INFO     scoring hypotheses
+08:22:21  INFO     60/60 weights recovered

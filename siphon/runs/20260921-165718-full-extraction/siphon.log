@@ -1,0 +1,83 @@
+16:57:18  INFO     1/8 layer-1 attack sets (0 to capture, 10 on disk)
+16:57:18  INFO     2/8 recovering layer-1 weights
+16:57:18  INFO     loading 8 profiling captures from campaign
+16:57:18  INFO     locating each neuron's multiply
+16:57:19  INFO     points of interest, in execution order: [4197, 4817, 5477, 6097, 6717, 7337]
+16:57:19  INFO     building templates
+16:57:19  INFO     column 0
+16:57:19  INFO     loading attack traces from attack_c0
+16:57:19  INFO     scoring hypotheses
+16:57:19  INFO     column 1
+16:57:19  INFO     loading attack traces from attack_c1
+16:57:19  INFO     scoring hypotheses
+16:57:19  INFO     column 2
+16:57:19  INFO     loading attack traces from attack_c2
+16:57:19  INFO     scoring hypotheses
+16:57:19  INFO     column 3
+16:57:19  INFO     loading attack traces from attack_c3
+16:57:19  INFO     scoring hypotheses
+16:57:19  INFO     column 4
+16:57:19  INFO     loading attack traces from attack_c4
+16:57:19  INFO     scoring hypotheses
+16:57:20  INFO     column 5
+16:57:20  INFO     loading attack traces from attack_c5
+16:57:20  INFO     scoring hypotheses
+16:57:20  INFO     column 6
+16:57:20  INFO     loading attack traces from attack_c6
+16:57:20  INFO     scoring hypotheses
+16:57:20  INFO     column 7
+16:57:20  INFO     loading attack traces from attack_c7
+16:57:20  INFO     scoring hypotheses
+16:57:20  INFO     column 8
+16:57:20  INFO     loading attack traces from attack_c8
+16:57:20  INFO     scoring hypotheses
+16:57:20  INFO     column 9
+16:57:20  INFO     loading attack traces from attack_c9
+16:57:20  INFO     scoring hypotheses
+16:57:20  INFO     W1 = [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [2, -2, 0, 0, 0, 0, 0, 0, 0, 0], [2, 2, 0, 0, 0, 0, 0, 0, 0, 0], [-2, -2, 0, 0, 0, 0, 0, 0, 0, 0], [-2, 2, 0, 0, 0, 0, 0, 0, 0, 0]]
+16:57:20  INFO     3/8 accumulator sweep and activation profile
+16:57:20  INFO     1 captures, 1 flash(es), 3000 traces
+16:57:20  INFO     real parameters in place
+16:57:21  INFO     scope ready
+16:57:26  INFO     flashed and verified
+16:58:45  INFO     firmware restored
+16:58:45  INFO     1 captures, 1 flash(es), 3000 traces
+16:58:45  INFO     clone: b = 0, 1/s = 50
+16:58:46  INFO     scope ready
+16:58:52  INFO     flashed and verified
+17:00:11  INFO     firmware restored
+17:00:11  INFO     4/8 recovering layer-1 bias and scale
+17:00:11  INFO     loading sweeps
+17:00:52  INFO     b1 = [-80, -80, 58, -80, -80, -80], 1/s = [15.0, 15.0, 78.7, 15.0, 15.0, 15.0]
+17:00:52  INFO     5/8 layer-2 campaign
+17:00:52  INFO     31 captures, 31 flash(es), 31000 traces
+17:00:52  INFO     L2_W = [2, 7, -5, -2, 4, 5]   flash 1/31
+17:00:54  INFO     scope ready
+17:00:59  INFO     flashed and verified
+17:01:25  INFO     L2_W = [-4, -4, 5, 2, -2, 0]   flash 2/31
+17:01:27  INFO     scope ready
+17:01:32  INFO     flashed and verified
+17:01:59  INFO     L2_W = [-4, 6, -6, -4, 1, 5]   flash 3/31
+17:02:02  INFO     scope ready
+17:02:07  INFO     flashed and verified
+17:02:38  INFO     L2_W = [6, -3, 1, -3, -6, 6]   flash 4/31
+17:02:39  INFO     scope ready
+17:02:45  INFO     flashed and verified
+17:03:11  INFO     L2_W = [-3, -3, 5, -6, -4, 7]   flash 5/31
+17:03:13  INFO     scope ready
+17:03:18  INFO     flashed and verified
+17:03:45  INFO     L2_W = [4, -1, 7, -3, 6, -2]   flash 6/31
+17:03:46  INFO     scope ready
+17:03:52  INFO     flashed and verified
+17:04:21  INFO     L2_W = [-6, 4, 3, -5, -1, 7]   flash 7/31
+17:04:23  INFO     scope ready
+17:04:28  INFO     flashed and verified
+17:04:55  INFO     L2_W = [1, -7, 7, 6, 7, -1]   flash 8/31
+17:04:57  INFO     scope ready
+17:05:02  INFO     flashed and verified
+17:05:31  INFO     L2_W = [-1, -5, -2, -7, -3, 1]   flash 9/31
+17:05:33  INFO     scope ready
+17:05:38  INFO     flashed and verified
+17:06:05  INFO     L2_W = [6, -2, -3, 3, 5, 2]   flash 10/31
+17:06:06  INFO     scope ready
+17:06:11  INFO     flashed and verified

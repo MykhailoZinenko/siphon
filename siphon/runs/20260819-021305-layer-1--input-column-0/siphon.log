@@ -1,0 +1,12 @@
+02:13:05  INFO     loading 7 profiling captures
+02:13:21  INFO     locating each neuron's multiply
+02:13:23  INFO     points of interest, in execution order: [4233, 4813, 5433, 6053, 6717, 7333]
+02:13:23  INFO     loading attack traces
+02:13:23  INFO     building templates and scoring hypotheses
+02:13:23  INFO     neuron 0: true -2, recovered -2, margin 108333.5, coverage 1.00
+02:13:23  INFO     neuron 1: true -3, recovered -3, margin 22344.3, coverage 1.00
+02:13:23  INFO     neuron 2: true -2, recovered -2, margin 27358.2, coverage 1.00
+02:13:23  INFO     neuron 3: true +3, recovered +3, margin 23868.9, coverage 1.00
+02:13:23  INFO     neuron 4: true -1, recovered -1, margin 5368.8, coverage 1.00
+02:13:23  INFO     neuron 5: true +1, recovered +1, margin 4772.0, coverage 1.00
+02:13:23  INFO     recovered 6/6

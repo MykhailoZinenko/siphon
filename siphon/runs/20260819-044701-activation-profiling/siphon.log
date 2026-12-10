@@ -1,0 +1,4 @@
+04:47:01  INFO     patching bias to 0, m0 to 572662306, shift to 4
+04:47:02  INFO     flashing simpleserial-target-CWLITEARM.hex
+04:48:30  INFO     saved 3000 traces to act_profile
+04:48:30  INFO     firmware config restored

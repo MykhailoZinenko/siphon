@@ -1,0 +1,15 @@
+08:22:30  INFO     1/11 building templates
+08:22:30  INFO     loading 7 profiling captures from campaign_column_c0
+08:22:30  INFO     locating each neuron's multiply
+08:22:31  INFO     points of interest, in execution order: [4233, 4813, 5433, 6053, 6717, 7333]
+08:22:31  INFO     building templates
+08:22:31  INFO     loading 7 profiling captures from campaign_column
+08:22:31  INFO     locating each neuron's multiply
+08:22:33  INFO     points of interest, in execution order: [4233, 4813, 5433, 6053, 6717, 7334]
+08:22:33  INFO     building templates
+08:22:33  INFO     loading 7 profiling captures from campaign_column_c5
+08:22:33  INFO     locating each neuron's multiply
+08:22:34  INFO     points of interest, in execution order: [4233, 4813, 5433, 6053, 6717, 7333]
+08:22:34  INFO     building templates
+08:22:34  INFO     2/11 column 0
+08:22:34  INFO     loading attack traces from attack_c0

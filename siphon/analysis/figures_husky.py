@@ -45,6 +45,50 @@ def columns(folder, samples, offset):
     return out, xs
 
 
+def loop_timing(out: Path) -> None:
+    """Where the loop is, drawn from the exported profile rather than by hand.
+
+    The curve comes from figures/husky/data/loop_timing_snr.csv, which
+    figure_data.py writes, so the figure and the numbers published beside it
+    cannot drift apart.
+    """
+    data = np.loadtxt("figures/husky/data/loop_timing_snr.csv", delimiter=",")
+    sample, snr = data[:, 0], data[:, 1]
+    start, end, branch, period = 248, 28472, 28536, 36
+
+    fig, (a, b) = plt.subplots(2, 1, figsize=(COL, 2.6))
+    a.semilogy(sample, np.maximum(snr, 1e-3), lw=0.4, color="0.3")
+    a.axvspan(start, end, color="tab:green", alpha=0.10, lw=0)
+    a.axvline(branch, color="tab:red", lw=0.7, ls="--")
+    a.annotate("requantisation\nbranch (one bit)", (branch, snr[branch]),
+               xytext=(17000, 300), fontsize=6, color="tab:red",
+               arrowprops=dict(arrowstyle="->", color="tab:red", lw=0.7))
+    a.annotate(f"784 multiply-accumulates, {period} samples each",
+               (start + 1500, 60), fontsize=6, color="tab:green")
+    a.set_ylabel("SNR over $q$")
+    a.set_xlabel("sample within the trigger")
+
+    lo, hi = 150, 700
+    b.plot(sample[lo:hi], snr[lo:hi], lw=0.8, color="0.3")
+    b.axvline(start, color="tab:blue", lw=0.8, ls="--")
+    b.annotate(f"loop starts, sample {start}", (start, snr[lo:hi].max() * 0.75),
+               xytext=(300, snr[lo:hi].max() * 0.85), fontsize=6,
+               color="tab:blue",
+               arrowprops=dict(arrowstyle="->", color="tab:blue", lw=0.7))
+    b.annotate("flat: the stimulus is not\nin the accumulator yet",
+               (195, 0.05), xytext=(300, snr[lo:hi].max() * 0.45),
+               fontsize=6, color="0.4",
+               arrowprops=dict(arrowstyle="->", color="0.6", lw=0.7))
+    for k in range(1, 12):
+        b.axvline(start + k * period, color="0.8", lw=0.4, zorder=0)
+    b.set_ylabel("SNR over $q$")
+    b.set_xlabel("sample within the trigger")
+    fig.tight_layout(pad=0.3)
+    fig.savefig(out / "loop_timing.png")
+    plt.close(fig)
+    print("loop_timing.png")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     setup = Setup.load("mnist-tail")
@@ -52,6 +96,9 @@ def main():
     truth = np.array(target.truth()["weights"])
     root = setup.data_root
     found = dataset.spread_captures(root, "spread7")
+
+    # ---------------------------------------------------------------- fig 0
+    loop_timing(OUT)
 
     # ---------------------------------------------------------------- fig 1
     # Where the leak is, and why the strongest leak is the wrong one.

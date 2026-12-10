@@ -1,0 +1,17 @@
+15:04:34  INFO     1/3 training 10 networks in the quantised forward model
+15:04:45  INFO     seed 0: task 0.985, linear 0.506, hidden usage 0.14
+15:04:56  INFO     seed 1: task 0.797, linear 0.514, hidden usage 0.07
+15:05:10  INFO     seed 2: task 0.927, linear 0.510, hidden usage 0.15
+15:05:26  INFO     seed 3: task 0.899, linear 0.505, hidden usage 0.13
+15:05:42  INFO     seed 4: task 0.871, linear 0.512, hidden usage 0.15
+15:07:01  INFO     seed 5: task 0.929, linear 0.488, hidden usage 0.15
+15:08:05  INFO     seed 6: task 0.845, linear 0.509, hidden usage 0.11
+15:08:24  INFO     seed 7: task 0.915, linear 0.512, hidden usage 0.11
+15:08:41  INFO     seed 8: task 0.823, linear 0.507, hidden usage 0.09
+15:09:07  INFO     seed 9: task 0.855, linear 0.510, hidden usage 0.07
+15:09:07  INFO     2/3 writing the header and rebuilding
+15:09:07  INFO     new network is now the pristine reference
+15:09:08  INFO     3/3 flashing
+15:09:09  INFO     scope ready
+15:09:14  INFO     flashed and verified
+15:09:15  INFO     Phase-2 target flashed

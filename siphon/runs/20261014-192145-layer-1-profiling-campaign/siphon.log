@@ -1,0 +1,27 @@
+19:21:45  INFO     8 captures, 8 flash(es), 8000 traces
+19:21:45  INFO     1/8 column 0 = [0, 1, 2, 3, 4, 5], rest zero   flash 1/8
+19:21:47  INFO     scope ready
+19:21:52  INFO     flashed and verified
+19:22:19  INFO     2/8 column 0 = [1, 2, 3, 4, 5, 6], rest zero   flash 2/8
+19:22:21  INFO     scope ready
+19:22:26  INFO     flashed and verified
+19:22:53  INFO     3/8 column 0 = [2, 3, 4, 5, 6, 7], rest zero   flash 3/8
+19:22:54  INFO     scope ready
+19:22:59  INFO     flashed and verified
+19:23:25  INFO     4/8 column 0 = [3, 4, 5, 6, 7, 0], rest zero   flash 4/8
+19:23:27  INFO     scope ready
+19:23:32  INFO     flashed and verified
+19:23:59  INFO     5/8 column 0 = [4, 5, 6, 7, 0, 1], rest zero   flash 5/8
+19:24:00  INFO     scope ready
+19:24:06  INFO     flashed and verified
+19:24:35  INFO     6/8 column 0 = [5, 6, 7, 0, 1, 2], rest zero   flash 6/8
+19:24:38  INFO     scope ready
+19:24:43  INFO     flashed and verified
+19:25:28  INFO     7/8 column 0 = [6, 7, 0, 1, 2, 3], rest zero   flash 7/8
+19:25:30  INFO     scope ready
+19:25:35  INFO     flashed and verified
+19:26:07  INFO     8/8 column 0 = [7, 0, 1, 2, 3, 4], rest zero   flash 8/8
+19:26:08  INFO     scope ready
+19:26:14  INFO     flashed and verified
+19:27:04  INFO     firmware restored
+19:27:04  INFO     campaign complete

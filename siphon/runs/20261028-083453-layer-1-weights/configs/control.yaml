@@ -1,0 +1,16 @@
+# Volatile-product firmware: the product w*x is stored to RAM inside the loop,
+# so it leaks before the bias is added. Variant: control profiling parameters.
+name: "volatile firmware, control, input column 0"
+column: 0
+neurons: 6
+
+profiling: data/volatile/camp_control
+attack: data/volatile/attack
+firmware_config: firmware/source/network_config.h
+
+window: [0, 14000]
+profiling_traces: 1000
+attack_traces: 1000
+
+pois_per_neuron: 1
+poi_separation: 300

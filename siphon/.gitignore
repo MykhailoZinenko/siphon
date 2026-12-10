@@ -1,4 +1,6 @@
-runs/
+# runs/ is published: one config snapshot, results.json, report.md and log per
+# run. With the traces gone it is what makes a recorded number checkable.
+runs/**/.DS_Store
 
 # lock held while a capture owns network_config.h
 firmware/.header-patched

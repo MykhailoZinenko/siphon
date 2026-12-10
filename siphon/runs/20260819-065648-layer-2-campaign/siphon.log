@@ -1,0 +1,88 @@
+06:56:48  INFO     capture 0: L2_W = [6, -1, -4, -2, 5, 3]
+06:56:49  INFO     flashing simpleserial-target-CWLITEARM.hex
+06:57:22  INFO     saved 1000 traces to k0
+06:57:22  INFO     capture 1: L2_W = [5, -5, 7, -1, -4, 7]
+06:57:24  INFO     flashing simpleserial-target-CWLITEARM.hex
+06:57:57  INFO     saved 1000 traces to k1
+06:57:57  INFO     capture 2: L2_W = [-4, -1, 6, 2, 5, 2]
+06:57:59  INFO     flashing simpleserial-target-CWLITEARM.hex
+06:58:32  INFO     saved 1000 traces to k2
+06:58:32  INFO     capture 3: L2_W = [-5, 5, 1, 3, -1, 6]
+06:58:34  INFO     flashing simpleserial-target-CWLITEARM.hex
+06:59:06  INFO     saved 1000 traces to k3
+06:59:06  INFO     capture 4: L2_W = [-7, 3, 3, -7, -1, -7]
+06:59:07  INFO     flashing simpleserial-target-CWLITEARM.hex
+06:59:40  INFO     saved 1000 traces to k4
+06:59:40  INFO     capture 5: L2_W = [3, 4, -1, 7, 6, -4]
+06:59:42  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:00:15  INFO     saved 1000 traces to k5
+07:00:15  INFO     capture 6: L2_W = [-6, 5, -5, -4, 2, 2]
+07:00:16  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:00:53  INFO     saved 1000 traces to k6
+07:00:53  INFO     capture 7: L2_W = [7, 7, 5, 6, 7, 7]
+07:01:00  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:02:09  INFO     saved 1000 traces to k7
+07:02:09  INFO     capture 8: L2_W = [3, 1, -2, 2, -4, 6]
+07:02:11  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:02:45  INFO     saved 1000 traces to k8
+07:02:45  INFO     capture 9: L2_W = [-3, -3, 7, 4, 3, -2]
+07:02:46  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:03:24  INFO     saved 1000 traces to k9
+07:03:24  INFO     capture 10: L2_W = [4, 2, -6, 6, -3, -1]
+07:03:25  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:04:01  INFO     saved 1000 traces to k10
+07:04:01  INFO     capture 11: L2_W = [-1, -2, -2, -7, -5, 4]
+07:04:02  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:04:37  INFO     saved 1000 traces to k11
+07:04:37  INFO     capture 12: L2_W = [-2, 6, 5, -1, -2, -7]
+07:04:39  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:05:11  INFO     saved 1000 traces to k12
+07:05:11  INFO     capture 13: L2_W = [1, -4, -3, -6, 6, -1]
+07:05:12  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:05:45  INFO     saved 1000 traces to k13
+07:05:45  INFO     capture 14: L2_W = [7, -6, 1, -2, 1, -6]
+07:05:46  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:06:18  INFO     saved 1000 traces to k14
+07:06:18  INFO     capture 15: L2_W = [-6, -7, 2, 4, -7, -2]
+07:06:20  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:06:51  INFO     saved 1000 traces to k15
+07:06:51  INFO     capture 16: L2_W = [5, -4, -7, 7, 1, -4]
+07:06:53  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:07:25  INFO     saved 1000 traces to k16
+07:07:25  INFO     capture 17: L2_W = [-7, 7, -1, 5, 4, 1]
+07:07:26  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:07:58  INFO     saved 1000 traces to k17
+07:07:58  INFO     capture 18: L2_W = [-1, -7, 6, -3, 7, -6]
+07:07:59  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:08:31  INFO     saved 1000 traces to k18
+07:08:31  INFO     capture 19: L2_W = [6, 6, -3, 1, -5, -5]
+07:08:32  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:09:04  INFO     saved 1000 traces to k19
+07:09:04  INFO     capture 20: L2_W = [4, 3, -4, -3, -3, 5]
+07:09:05  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:09:38  INFO     saved 1000 traces to k20
+07:09:38  INFO     capture 21: L2_W = [1, 4, 2, 3, -7, 5]
+07:09:39  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:10:11  INFO     saved 1000 traces to k21
+07:10:11  INFO     capture 22: L2_W = [-2, -3, 3, -4, -6, -5]
+07:10:13  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:10:45  INFO     saved 1000 traces to k22
+07:10:45  INFO     capture 23: L2_W = [-3, -5, 4, 5, 2, 3]
+07:10:46  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:11:19  INFO     saved 1000 traces to k23
+07:11:19  INFO     capture 24: L2_W = [-5, 1, -6, 1, 4, 4]
+07:11:20  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:12:00  INFO     saved 1000 traces to k24
+07:12:00  INFO     capture 25: L2_W = [-4, -2, -7, -5, 3, 1]
+07:12:01  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:12:34  INFO     saved 1000 traces to k25
+07:12:34  INFO     capture 26: L2_W = [2, -6, -5, -5, -2, -3]
+07:12:35  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:13:08  INFO     saved 1000 traces to k26
+07:13:08  INFO     capture 27: L2_W = [2, 2, 4, -6, -6, -3]
+07:13:09  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:13:41  INFO     saved 1000 traces to k27
+07:13:42  INFO     firmware config restored
+07:13:42  INFO     attack set, real weights in place
+07:13:43  INFO     flashing simpleserial-target-CWLITEARM.hex
+07:14:15  INFO     saved 1000 traces to attack

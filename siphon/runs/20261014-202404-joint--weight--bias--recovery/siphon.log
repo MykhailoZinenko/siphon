@@ -1,0 +1,5 @@
+20:24:04  INFO     1/3 loading 30 captures from camp_joint
+20:25:04  INFO     2/3 locating each neuron's accumulate
+20:25:06  INFO     points of interest, in execution order: [3701, 4321, 4941, 5561, 6181, 6801]
+20:25:06  INFO     3/3 building accumulator templates and scoring (w, b)
+20:25:11  INFO     0/6 weights, 1/6 biases

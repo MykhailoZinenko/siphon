@@ -1,0 +1,84 @@
+08:21:21  INFO     1/11 building templates
+08:21:21  INFO     2/11 loading 7 profiling captures from campaign_column_c0
+08:21:21  INFO     3/11 locating each neuron's multiply
+08:21:22  INFO     points of interest, in execution order: [4233, 4813, 5433, 6053, 6717, 7333]
+08:21:22  INFO     4/11 building templates
+08:21:22  INFO     5/11 loading 7 profiling captures from campaign_column
+08:21:22  INFO     6/11 locating each neuron's multiply
+08:21:23  INFO     points of interest, in execution order: [4233, 4813, 5433, 6053, 6717, 7334]
+08:21:23  INFO     7/11 building templates
+08:21:23  INFO     8/11 loading 7 profiling captures from campaign_column_c5
+08:21:23  INFO     9/11 locating each neuron's multiply
+08:21:25  INFO     points of interest, in execution order: [4233, 4813, 5433, 6053, 6717, 7333]
+08:21:25  INFO     10/11 building templates
+08:21:25  INFO     11/11 column 0
+08:21:25  INFO     12/11 loading attack traces from attack_c0
+08:21:25  INFO     13/11 scoring hypotheses
+08:21:25  INFO     14/11 loading attack traces from attack_c0
+08:21:25  INFO     15/11 scoring hypotheses
+08:21:25  INFO     16/11 loading attack traces from attack_c0
+08:21:25  INFO     17/11 scoring hypotheses
+08:21:25  INFO     18/11 column 1
+08:21:25  INFO     19/11 loading attack traces from attack
+08:21:25  INFO     20/11 scoring hypotheses
+08:21:25  INFO     21/11 loading attack traces from attack
+08:21:25  INFO     22/11 scoring hypotheses
+08:21:25  INFO     23/11 loading attack traces from attack
+08:21:25  INFO     24/11 scoring hypotheses
+08:21:25  INFO     25/11 column 2
+08:21:25  INFO     26/11 loading attack traces from attack_c2
+08:21:25  INFO     27/11 scoring hypotheses
+08:21:25  INFO     28/11 loading attack traces from attack_c2
+08:21:25  INFO     29/11 scoring hypotheses
+08:21:26  INFO     30/11 loading attack traces from attack_c2
+08:21:26  INFO     31/11 scoring hypotheses
+08:21:26  INFO     32/11 column 3
+08:21:26  INFO     33/11 loading attack traces from attack_c3
+08:21:26  INFO     34/11 scoring hypotheses
+08:21:26  INFO     35/11 loading attack traces from attack_c3
+08:21:26  INFO     36/11 scoring hypotheses
+08:21:26  INFO     37/11 loading attack traces from attack_c3
+08:21:26  INFO     38/11 scoring hypotheses
+08:21:26  INFO     39/11 column 4
+08:21:26  INFO     40/11 loading attack traces from attack_c4
+08:21:26  INFO     41/11 scoring hypotheses
+08:21:26  INFO     42/11 loading attack traces from attack_c4
+08:21:26  INFO     43/11 scoring hypotheses
+08:21:26  INFO     44/11 loading attack traces from attack_c4
+08:21:26  INFO     45/11 scoring hypotheses
+08:21:26  INFO     46/11 column 5
+08:21:26  INFO     47/11 loading attack traces from attack_c5
+08:21:26  INFO     48/11 scoring hypotheses
+08:21:26  INFO     49/11 loading attack traces from attack_c5
+08:21:26  INFO     50/11 scoring hypotheses
+08:21:26  INFO     51/11 loading attack traces from attack_c5
+08:21:26  INFO     52/11 scoring hypotheses
+08:21:26  INFO     53/11 column 6
+08:21:26  INFO     54/11 loading attack traces from attack_c6
+08:21:26  INFO     55/11 scoring hypotheses
+08:21:26  INFO     56/11 loading attack traces from attack_c6
+08:21:26  INFO     57/11 scoring hypotheses
+08:21:26  INFO     58/11 loading attack traces from attack_c6
+08:21:26  INFO     59/11 scoring hypotheses
+08:21:26  INFO     60/11 column 7
+08:21:26  INFO     61/11 loading attack traces from attack_c7
+08:21:26  INFO     62/11 scoring hypotheses
+08:21:26  INFO     63/11 loading attack traces from attack_c7
+08:21:26  INFO     64/11 scoring hypotheses
+08:21:26  INFO     65/11 loading attack traces from attack_c7
+08:21:26  INFO     66/11 scoring hypotheses
+08:21:26  INFO     67/11 column 8
+08:21:26  INFO     68/11 loading attack traces from attack_c8
+08:21:26  INFO     69/11 scoring hypotheses
+08:21:26  INFO     70/11 loading attack traces from attack_c8
+08:21:26  INFO     71/11 scoring hypotheses
+08:21:26  INFO     72/11 loading attack traces from attack_c8
+08:21:26  INFO     73/11 scoring hypotheses
+08:21:26  INFO     74/11 column 9
+08:21:26  INFO     75/11 loading attack traces from attack_c9
+08:21:26  INFO     76/11 scoring hypotheses
+08:21:26  INFO     77/11 loading attack traces from attack_c9
+08:21:26  INFO     78/11 scoring hypotheses
+08:21:26  INFO     79/11 loading attack traces from attack_c9
+08:21:26  INFO     80/11 scoring hypotheses
+08:21:26  INFO     60/60 weights recovered

@@ -1,0 +1,25 @@
+{
+  "generated": "2026-10-14T19:33:14",
+  "columns": [
+    0
+  ],
+  "recovered": 6,
+  "total": 6,
+  "per_column": {
+    "0": 6
+  },
+  "profiling": {
+    "0": "/Users/mz/Desktop/bachelor_thesis/siphon/data/context/camp_zero"
+  },
+  "votes": {},
+  "weights": {
+    "0": [
+      -6,
+      1,
+      -1,
+      -3,
+      3,
+      -3
+    ]
+  }
+}

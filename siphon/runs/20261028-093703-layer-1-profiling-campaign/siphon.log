@@ -1,0 +1,387 @@
+09:37:03  INFO     128 captures, 128 flash(es), 64000 traces
+09:37:03  INFO     1/128 column 0 = [0, 1, 2, 3, 4, 5], rest zero   flash 1/128
+09:37:05  INFO     scope ready
+09:37:10  INFO     flashed and verified
+09:37:24  INFO     2/128 column 0 = [1, 2, 3, 4, 5, 6], rest zero   flash 2/128
+09:37:25  INFO     scope ready
+09:37:31  INFO     flashed and verified
+09:37:45  INFO     3/128 column 0 = [2, 3, 4, 5, 6, 7], rest zero   flash 3/128
+09:37:47  INFO     scope ready
+09:37:52  INFO     flashed and verified
+09:38:06  INFO     4/128 column 0 = [3, 4, 5, 6, 7, 8], rest zero   flash 4/128
+09:38:07  INFO     scope ready
+09:38:12  INFO     flashed and verified
+09:38:26  INFO     5/128 column 0 = [4, 5, 6, 7, 8, 9], rest zero   flash 5/128
+09:38:28  INFO     scope ready
+09:38:33  INFO     flashed and verified
+09:38:47  INFO     6/128 column 0 = [5, 6, 7, 8, 9, 10], rest zero   flash 6/128
+09:38:48  INFO     scope ready
+09:38:53  INFO     flashed and verified
+09:39:08  INFO     7/128 column 0 = [6, 7, 8, 9, 10, 11], rest zero   flash 7/128
+09:39:10  INFO     scope ready
+09:39:15  INFO     flashed and verified
+09:39:29  INFO     8/128 column 0 = [7, 8, 9, 10, 11, 12], rest zero   flash 8/128
+09:39:30  INFO     scope ready
+09:39:36  INFO     flashed and verified
+09:39:49  INFO     9/128 column 0 = [8, 9, 10, 11, 12, 13], rest zero   flash 9/128
+09:39:51  INFO     scope ready
+09:39:56  INFO     flashed and verified
+09:40:14  INFO     10/128 column 0 = [9, 10, 11, 12, 13, 14], rest zero   flash 10/128
+09:40:15  INFO     scope ready
+09:40:20  INFO     flashed and verified
+09:40:34  INFO     11/128 column 0 = [10, 11, 12, 13, 14, 15], rest zero   flash 11/128
+09:40:36  INFO     scope ready
+09:40:41  INFO     flashed and verified
+09:40:55  INFO     12/128 column 0 = [11, 12, 13, 14, 15, 16], rest zero   flash 12/128
+09:40:56  INFO     scope ready
+09:41:01  INFO     flashed and verified
+09:41:15  INFO     13/128 column 0 = [12, 13, 14, 15, 16, 17], rest zero   flash 13/128
+09:41:17  INFO     scope ready
+09:41:22  INFO     flashed and verified
+09:41:36  INFO     14/128 column 0 = [13, 14, 15, 16, 17, 18], rest zero   flash 14/128
+09:41:38  INFO     scope ready
+09:41:43  INFO     flashed and verified
+09:41:57  INFO     15/128 column 0 = [14, 15, 16, 17, 18, 19], rest zero   flash 15/128
+09:41:58  INFO     scope ready
+09:42:03  INFO     flashed and verified
+09:42:17  INFO     16/128 column 0 = [15, 16, 17, 18, 19, 20], rest zero   flash 16/128
+09:42:19  INFO     scope ready
+09:42:24  INFO     flashed and verified
+09:42:38  INFO     17/128 column 0 = [16, 17, 18, 19, 20, 21], rest zero   flash 17/128
+09:42:40  INFO     scope ready
+09:42:45  INFO     flashed and verified
+09:43:00  INFO     18/128 column 0 = [17, 18, 19, 20, 21, 22], rest zero   flash 18/128
+09:43:01  INFO     scope ready
+09:43:06  INFO     flashed and verified
+09:43:21  INFO     19/128 column 0 = [18, 19, 20, 21, 22, 23], rest zero   flash 19/128
+09:43:23  INFO     scope ready
+09:43:28  INFO     flashed and verified
+09:43:42  INFO     20/128 column 0 = [19, 20, 21, 22, 23, 24], rest zero   flash 20/128
+09:43:43  INFO     scope ready
+09:43:49  INFO     flashed and verified
+09:44:02  INFO     21/128 column 0 = [20, 21, 22, 23, 24, 25], rest zero   flash 21/128
+09:44:04  INFO     scope ready
+09:44:09  INFO     flashed and verified
+09:44:23  INFO     22/128 column 0 = [21, 22, 23, 24, 25, 26], rest zero   flash 22/128
+09:44:25  INFO     scope ready
+09:44:30  INFO     flashed and verified
+09:44:45  INFO     23/128 column 0 = [22, 23, 24, 25, 26, 27], rest zero   flash 23/128
+09:44:46  INFO     scope ready
+09:44:51  INFO     flashed and verified
+09:45:05  INFO     24/128 column 0 = [23, 24, 25, 26, 27, 28], rest zero   flash 24/128
+09:45:07  INFO     scope ready
+09:45:12  INFO     flashed and verified
+09:45:27  INFO     25/128 column 0 = [24, 25, 26, 27, 28, 29], rest zero   flash 25/128
+09:45:28  INFO     scope ready
+09:45:34  INFO     flashed and verified
+09:45:48  INFO     26/128 column 0 = [25, 26, 27, 28, 29, 30], rest zero   flash 26/128
+09:45:49  INFO     scope ready
+09:45:55  INFO     flashed and verified
+09:46:09  INFO     27/128 column 0 = [26, 27, 28, 29, 30, 31], rest zero   flash 27/128
+09:46:10  INFO     scope ready
+09:46:15  INFO     flashed and verified
+09:46:30  INFO     28/128 column 0 = [27, 28, 29, 30, 31, 32], rest zero   flash 28/128
+09:46:32  INFO     scope ready
+09:46:37  INFO     flashed and verified
+09:46:52  INFO     29/128 column 0 = [28, 29, 30, 31, 32, 33], rest zero   flash 29/128
+09:46:53  INFO     scope ready
+09:46:58  INFO     flashed and verified
+09:47:12  INFO     30/128 column 0 = [29, 30, 31, 32, 33, 34], rest zero   flash 30/128
+09:47:14  INFO     scope ready
+09:47:19  INFO     flashed and verified
+09:47:34  INFO     31/128 column 0 = [30, 31, 32, 33, 34, 35], rest zero   flash 31/128
+09:47:35  INFO     scope ready
+09:47:40  INFO     flashed and verified
+09:47:55  INFO     32/128 column 0 = [31, 32, 33, 34, 35, 36], rest zero   flash 32/128
+09:47:56  INFO     scope ready
+09:48:01  INFO     flashed and verified
+09:48:19  INFO     33/128 column 0 = [32, 33, 34, 35, 36, 37], rest zero   flash 33/128
+09:48:20  INFO     scope ready
+09:48:26  INFO     flashed and verified
+09:48:40  INFO     34/128 column 0 = [33, 34, 35, 36, 37, 38], rest zero   flash 34/128
+09:48:41  INFO     scope ready
+09:48:47  INFO     flashed and verified
+09:49:01  INFO     35/128 column 0 = [34, 35, 36, 37, 38, 39], rest zero   flash 35/128
+09:49:03  INFO     scope ready
+09:49:08  INFO     flashed and verified
+09:49:23  INFO     36/128 column 0 = [35, 36, 37, 38, 39, 40], rest zero   flash 36/128
+09:49:24  INFO     scope ready
+09:49:29  INFO     flashed and verified
+09:49:43  INFO     37/128 column 0 = [36, 37, 38, 39, 40, 41], rest zero   flash 37/128
+09:49:45  INFO     scope ready
+09:49:50  INFO     flashed and verified
+09:50:04  INFO     38/128 column 0 = [37, 38, 39, 40, 41, 42], rest zero   flash 38/128
+09:50:07  INFO     scope ready
+09:50:13  INFO     flashed and verified
+09:50:27  INFO     39/128 column 0 = [38, 39, 40, 41, 42, 43], rest zero   flash 39/128
+09:50:28  INFO     scope ready
+09:50:33  INFO     flashed and verified
+09:50:47  INFO     40/128 column 0 = [39, 40, 41, 42, 43, 44], rest zero   flash 40/128
+09:50:51  INFO     scope ready
+09:50:56  INFO     flashed and verified
+09:51:11  INFO     41/128 column 0 = [40, 41, 42, 43, 44, 45], rest zero   flash 41/128
+09:51:13  INFO     scope ready
+09:51:18  INFO     flashed and verified
+09:51:32  INFO     42/128 column 0 = [41, 42, 43, 44, 45, 46], rest zero   flash 42/128
+09:51:34  INFO     scope ready
+09:51:39  INFO     flashed and verified
+09:51:53  INFO     43/128 column 0 = [42, 43, 44, 45, 46, 47], rest zero   flash 43/128
+09:51:54  INFO     scope ready
+09:51:59  INFO     flashed and verified
+09:52:13  INFO     44/128 column 0 = [43, 44, 45, 46, 47, 48], rest zero   flash 44/128
+09:52:15  INFO     scope ready
+09:52:20  INFO     flashed and verified
+09:52:37  INFO     45/128 column 0 = [44, 45, 46, 47, 48, 49], rest zero   flash 45/128
+09:52:40  INFO     scope ready
+09:52:45  INFO     flashed and verified
+09:53:00  INFO     46/128 column 0 = [45, 46, 47, 48, 49, 50], rest zero   flash 46/128
+09:53:01  INFO     scope ready
+09:53:06  INFO     flashed and verified
+09:53:20  INFO     47/128 column 0 = [46, 47, 48, 49, 50, 51], rest zero   flash 47/128
+09:53:23  INFO     scope ready
+09:53:28  INFO     flashed and verified
+09:53:41  INFO     48/128 column 0 = [47, 48, 49, 50, 51, 52], rest zero   flash 48/128
+09:53:43  INFO     scope ready
+09:53:48  INFO     flashed and verified
+09:54:02  INFO     49/128 column 0 = [48, 49, 50, 51, 52, 53], rest zero   flash 49/128
+09:54:03  INFO     scope ready
+09:54:08  INFO     flashed and verified
+09:54:22  INFO     50/128 column 0 = [49, 50, 51, 52, 53, 54], rest zero   flash 50/128
+09:54:25  INFO     scope ready
+09:54:30  INFO     flashed and verified
+09:54:44  INFO     51/128 column 0 = [50, 51, 52, 53, 54, 55], rest zero   flash 51/128
+09:54:45  INFO     scope ready
+09:54:50  INFO     flashed and verified
+09:55:04  INFO     52/128 column 0 = [51, 52, 53, 54, 55, 56], rest zero   flash 52/128
+09:55:06  INFO     scope ready
+09:55:11  INFO     flashed and verified
+09:55:25  INFO     53/128 column 0 = [52, 53, 54, 55, 56, 57], rest zero   flash 53/128
+09:55:27  INFO     scope ready
+09:55:32  INFO     flashed and verified
+09:55:45  INFO     54/128 column 0 = [53, 54, 55, 56, 57, 58], rest zero   flash 54/128
+09:55:46  INFO     scope ready
+09:55:51  INFO     flashed and verified
+09:56:06  INFO     55/128 column 0 = [54, 55, 56, 57, 58, 59], rest zero   flash 55/128
+09:56:07  INFO     scope ready
+09:56:12  INFO     flashed and verified
+09:56:25  INFO     56/128 column 0 = [55, 56, 57, 58, 59, 60], rest zero   flash 56/128
+09:56:27  INFO     scope ready
+09:56:32  INFO     flashed and verified
+09:56:46  INFO     57/128 column 0 = [56, 57, 58, 59, 60, 61], rest zero   flash 57/128
+09:56:47  INFO     scope ready
+09:56:52  INFO     flashed and verified
+09:57:06  INFO     58/128 column 0 = [57, 58, 59, 60, 61, 62], rest zero   flash 58/128
+09:57:09  INFO     scope ready
+09:57:14  INFO     flashed and verified
+09:57:28  INFO     59/128 column 0 = [58, 59, 60, 61, 62, 63], rest zero   flash 59/128
+09:57:29  INFO     scope ready
+09:57:34  INFO     flashed and verified
+09:57:48  INFO     60/128 column 0 = [59, 60, 61, 62, 63, 64], rest zero   flash 60/128
+09:57:51  INFO     scope ready
+09:57:56  INFO     flashed and verified
+09:58:10  INFO     61/128 column 0 = [60, 61, 62, 63, 64, 65], rest zero   flash 61/128
+09:58:11  INFO     scope ready
+09:58:17  INFO     flashed and verified
+09:58:30  INFO     62/128 column 0 = [61, 62, 63, 64, 65, 66], rest zero   flash 62/128
+09:58:32  INFO     scope ready
+09:58:37  INFO     flashed and verified
+09:58:51  INFO     63/128 column 0 = [62, 63, 64, 65, 66, 67], rest zero   flash 63/128
+09:58:53  INFO     scope ready
+09:58:58  INFO     flashed and verified
+09:59:12  INFO     64/128 column 0 = [63, 64, 65, 66, 67, 68], rest zero   flash 64/128
+09:59:13  INFO     scope ready
+09:59:18  INFO     flashed and verified
+09:59:33  INFO     65/128 column 0 = [64, 65, 66, 67, 68, 69], rest zero   flash 65/128
+09:59:35  INFO     scope ready
+09:59:40  INFO     flashed and verified
+09:59:54  INFO     66/128 column 0 = [65, 66, 67, 68, 69, 70], rest zero   flash 66/128
+09:59:55  INFO     scope ready
+10:00:01  INFO     flashed and verified
+10:00:14  INFO     67/128 column 0 = [66, 67, 68, 69, 70, 71], rest zero   flash 67/128
+10:00:16  INFO     scope ready
+10:00:21  INFO     flashed and verified
+10:00:35  INFO     68/128 column 0 = [67, 68, 69, 70, 71, 72], rest zero   flash 68/128
+10:00:37  INFO     scope ready
+10:00:42  INFO     flashed and verified
+10:00:56  INFO     69/128 column 0 = [68, 69, 70, 71, 72, 73], rest zero   flash 69/128
+10:00:58  INFO     scope ready
+10:01:03  INFO     flashed and verified
+10:01:17  INFO     70/128 column 0 = [69, 70, 71, 72, 73, 74], rest zero   flash 70/128
+10:01:18  INFO     scope ready
+10:01:23  INFO     flashed and verified
+10:01:37  INFO     71/128 column 0 = [70, 71, 72, 73, 74, 75], rest zero   flash 71/128
+10:01:39  INFO     scope ready
+10:01:44  INFO     flashed and verified
+10:01:58  INFO     72/128 column 0 = [71, 72, 73, 74, 75, 76], rest zero   flash 72/128
+10:01:59  INFO     scope ready
+10:02:05  INFO     flashed and verified
+10:02:19  INFO     73/128 column 0 = [72, 73, 74, 75, 76, 77], rest zero   flash 73/128
+10:02:20  INFO     scope ready
+10:02:25  INFO     flashed and verified
+10:02:40  INFO     74/128 column 0 = [73, 74, 75, 76, 77, 78], rest zero   flash 74/128
+10:02:41  INFO     scope ready
+10:02:46  INFO     flashed and verified
+10:03:01  INFO     75/128 column 0 = [74, 75, 76, 77, 78, 79], rest zero   flash 75/128
+10:03:03  INFO     scope ready
+10:03:08  INFO     flashed and verified
+10:03:23  INFO     76/128 column 0 = [75, 76, 77, 78, 79, 80], rest zero   flash 76/128
+10:03:24  INFO     scope ready
+10:03:29  INFO     flashed and verified
+10:03:43  INFO     77/128 column 0 = [76, 77, 78, 79, 80, 81], rest zero   flash 77/128
+10:03:45  INFO     scope ready
+10:03:50  INFO     flashed and verified
+10:04:03  INFO     78/128 column 0 = [77, 78, 79, 80, 81, 82], rest zero   flash 78/128
+10:04:05  INFO     scope ready
+10:04:10  INFO     flashed and verified
+10:04:24  INFO     79/128 column 0 = [78, 79, 80, 81, 82, 83], rest zero   flash 79/128
+10:04:25  INFO     scope ready
+10:04:30  INFO     flashed and verified
+10:04:45  INFO     80/128 column 0 = [79, 80, 81, 82, 83, 84], rest zero   flash 80/128
+10:04:46  INFO     scope ready
+10:04:51  INFO     flashed and verified
+10:05:05  INFO     81/128 column 0 = [80, 81, 82, 83, 84, 85], rest zero   flash 81/128
+10:05:07  INFO     scope ready
+10:05:12  INFO     flashed and verified
+10:05:26  INFO     82/128 column 0 = [81, 82, 83, 84, 85, 86], rest zero   flash 82/128
+10:05:28  INFO     scope ready
+10:05:33  INFO     flashed and verified
+10:05:47  INFO     83/128 column 0 = [82, 83, 84, 85, 86, 87], rest zero   flash 83/128
+10:05:48  INFO     scope ready
+10:05:53  INFO     flashed and verified
+10:06:08  INFO     84/128 column 0 = [83, 84, 85, 86, 87, 88], rest zero   flash 84/128
+10:06:09  INFO     scope ready
+10:06:14  INFO     flashed and verified
+10:06:29  INFO     85/128 column 0 = [84, 85, 86, 87, 88, 89], rest zero   flash 85/128
+10:06:31  INFO     scope ready
+10:06:36  INFO     flashed and verified
+10:06:51  INFO     86/128 column 0 = [85, 86, 87, 88, 89, 90], rest zero   flash 86/128
+10:06:52  INFO     scope ready
+10:06:58  INFO     flashed and verified
+10:07:12  INFO     87/128 column 0 = [86, 87, 88, 89, 90, 91], rest zero   flash 87/128
+10:07:14  INFO     scope ready
+10:07:19  INFO     flashed and verified
+10:07:33  INFO     88/128 column 0 = [87, 88, 89, 90, 91, 92], rest zero   flash 88/128
+10:07:36  INFO     scope ready
+10:07:41  INFO     flashed and verified
+10:08:00  INFO     89/128 column 0 = [88, 89, 90, 91, 92, 93], rest zero   flash 89/128
+10:08:01  INFO     scope ready
+10:08:07  INFO     flashed and verified
+10:08:21  INFO     90/128 column 0 = [89, 90, 91, 92, 93, 94], rest zero   flash 90/128
+10:08:23  INFO     scope ready
+10:08:28  INFO     flashed and verified
+10:08:43  INFO     91/128 column 0 = [90, 91, 92, 93, 94, 95], rest zero   flash 91/128
+10:08:45  INFO     scope ready
+10:08:50  INFO     flashed and verified
+10:09:05  INFO     92/128 column 0 = [91, 92, 93, 94, 95, 96], rest zero   flash 92/128
+10:09:06  INFO     scope ready
+10:09:11  INFO     flashed and verified
+10:09:26  INFO     93/128 column 0 = [92, 93, 94, 95, 96, 97], rest zero   flash 93/128
+10:09:27  INFO     scope ready
+10:09:32  INFO     flashed and verified
+10:09:47  INFO     94/128 column 0 = [93, 94, 95, 96, 97, 98], rest zero   flash 94/128
+10:09:49  INFO     scope ready
+10:09:54  INFO     flashed and verified
+10:10:09  INFO     95/128 column 0 = [94, 95, 96, 97, 98, 99], rest zero   flash 95/128
+10:10:10  INFO     scope ready
+10:10:15  INFO     flashed and verified
+10:10:29  INFO     96/128 column 0 = [95, 96, 97, 98, 99, 100], rest zero   flash 96/128
+10:10:31  INFO     scope ready
+10:10:36  INFO     flashed and verified
+10:10:50  INFO     97/128 column 0 = [96, 97, 98, 99, 100, 101], rest zero   flash 97/128
+10:10:52  INFO     scope ready
+10:10:57  INFO     flashed and verified
+10:11:11  INFO     98/128 column 0 = [97, 98, 99, 100, 101, 102], rest zero   flash 98/128
+10:11:13  INFO     scope ready
+10:11:18  INFO     flashed and verified
+10:11:32  INFO     99/128 column 0 = [98, 99, 100, 101, 102, 103], rest zero   flash 99/128
+10:11:33  INFO     scope ready
+10:11:39  INFO     flashed and verified
+10:11:54  INFO     100/128 column 0 = [99, 100, 101, 102, 103, 104], rest zero   flash 100/128
+10:11:56  INFO     scope ready
+10:12:01  INFO     flashed and verified
+10:12:16  INFO     101/128 column 0 = [100, 101, 102, 103, 104, 105], rest zero   flash 101/128
+10:12:18  INFO     scope ready
+10:12:24  INFO     flashed and verified
+10:12:39  INFO     102/128 column 0 = [101, 102, 103, 104, 105, 106], rest zero   flash 102/128
+10:12:40  INFO     scope ready
+10:12:46  INFO     flashed and verified
+10:13:01  INFO     103/128 column 0 = [102, 103, 104, 105, 106, 107], rest zero   flash 103/128
+10:13:02  INFO     scope ready
+10:13:08  INFO     flashed and verified
+10:13:22  INFO     104/128 column 0 = [103, 104, 105, 106, 107, 108], rest zero   flash 104/128
+10:13:24  INFO     scope ready
+10:13:29  INFO     flashed and verified
+10:13:44  INFO     105/128 column 0 = [104, 105, 106, 107, 108, 109], rest zero   flash 105/128
+10:13:45  INFO     scope ready
+10:13:50  INFO     flashed and verified
+10:14:04  INFO     106/128 column 0 = [105, 106, 107, 108, 109, 110], rest zero   flash 106/128
+10:14:05  INFO     scope ready
+10:14:11  INFO     flashed and verified
+10:14:25  INFO     107/128 column 0 = [106, 107, 108, 109, 110, 111], rest zero   flash 107/128
+10:14:27  INFO     scope ready
+10:14:32  INFO     flashed and verified
+10:14:47  INFO     108/128 column 0 = [107, 108, 109, 110, 111, 112], rest zero   flash 108/128
+10:14:48  INFO     scope ready
+10:14:53  INFO     flashed and verified
+10:15:08  INFO     109/128 column 0 = [108, 109, 110, 111, 112, 113], rest zero   flash 109/128
+10:15:10  INFO     scope ready
+10:15:16  INFO     flashed and verified
+10:15:30  INFO     110/128 column 0 = [109, 110, 111, 112, 113, 114], rest zero   flash 110/128
+10:15:33  INFO     scope ready
+10:15:38  INFO     flashed and verified
+10:15:54  INFO     111/128 column 0 = [110, 111, 112, 113, 114, 115], rest zero   flash 111/128
+10:15:55  INFO     scope ready
+10:16:00  INFO     flashed and verified
+10:16:16  INFO     112/128 column 0 = [111, 112, 113, 114, 115, 116], rest zero   flash 112/128
+10:16:18  INFO     scope ready
+10:16:23  INFO     flashed and verified
+10:16:37  INFO     113/128 column 0 = [112, 113, 114, 115, 116, 117], rest zero   flash 113/128
+10:16:39  INFO     scope ready
+10:16:44  INFO     flashed and verified
+10:16:59  INFO     114/128 column 0 = [113, 114, 115, 116, 117, 118], rest zero   flash 114/128
+10:17:01  INFO     scope ready
+10:17:06  INFO     flashed and verified
+10:17:24  INFO     115/128 column 0 = [114, 115, 116, 117, 118, 119], rest zero   flash 115/128
+10:17:25  INFO     scope ready
+10:17:31  INFO     flashed and verified
+10:17:46  INFO     116/128 column 0 = [115, 116, 117, 118, 119, 120], rest zero   flash 116/128
+10:17:48  INFO     scope ready
+10:17:53  INFO     flashed and verified
+10:18:08  INFO     117/128 column 0 = [116, 117, 118, 119, 120, 121], rest zero   flash 117/128
+10:18:10  INFO     scope ready
+10:18:15  INFO     flashed and verified
+10:18:31  INFO     118/128 column 0 = [117, 118, 119, 120, 121, 122], rest zero   flash 118/128
+10:18:33  INFO     scope ready
+10:18:38  INFO     flashed and verified
+10:18:54  INFO     119/128 column 0 = [118, 119, 120, 121, 122, 123], rest zero   flash 119/128
+10:18:55  INFO     scope ready
+10:19:01  INFO     flashed and verified
+10:19:16  INFO     120/128 column 0 = [119, 120, 121, 122, 123, 124], rest zero   flash 120/128
+10:19:18  INFO     scope ready
+10:19:23  INFO     flashed and verified
+10:19:43  INFO     121/128 column 0 = [120, 121, 122, 123, 124, 125], rest zero   flash 121/128
+10:19:45  INFO     scope ready
+10:19:50  INFO     flashed and verified
+10:20:09  INFO     122/128 column 0 = [121, 122, 123, 124, 125, 126], rest zero   flash 122/128
+10:20:11  INFO     scope ready
+10:20:16  INFO     flashed and verified
+10:20:31  INFO     123/128 column 0 = [122, 123, 124, 125, 126, 127], rest zero   flash 123/128
+10:20:32  INFO     scope ready
+10:20:38  INFO     flashed and verified
+10:20:53  INFO     124/128 column 0 = [123, 124, 125, 126, 127, 0], rest zero   flash 124/128
+10:20:55  INFO     scope ready
+10:21:00  INFO     flashed and verified
+10:21:14  INFO     125/128 column 0 = [124, 125, 126, 127, 0, 1], rest zero   flash 125/128
+10:21:16  INFO     scope ready
+10:21:21  INFO     flashed and verified
+10:21:36  INFO     126/128 column 0 = [125, 126, 127, 0, 1, 2], rest zero   flash 126/128
+10:21:37  INFO     scope ready
+10:21:43  INFO     flashed and verified
+10:21:58  INFO     127/128 column 0 = [126, 127, 0, 1, 2, 3], rest zero   flash 127/128
+10:22:00  INFO     scope ready
+10:22:05  INFO     flashed and verified
+10:22:20  INFO     128/128 column 0 = [127, 0, 1, 2, 3, 4], rest zero   flash 128/128
+10:22:22  INFO     scope ready
+10:22:27  INFO     flashed and verified
+10:22:44  INFO     firmware restored
+10:22:44  INFO     campaign complete

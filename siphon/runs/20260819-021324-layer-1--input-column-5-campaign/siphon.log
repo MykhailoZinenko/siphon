@@ -1,0 +1,22 @@
+02:13:24  INFO     capture 0: column = [1, 2, 3, 4, 5, 6]
+02:13:25  INFO     flashing simpleserial-target-CWLITEARM.hex
+02:13:57  INFO     saved 1000 traces to k0
+02:13:57  INFO     capture 1: column = [2, 3, 4, 5, 6, 7]
+02:13:59  INFO     flashing simpleserial-target-CWLITEARM.hex
+02:14:31  INFO     saved 1000 traces to k1
+02:14:31  INFO     capture 2: column = [3, 4, 5, 6, 7, 1]
+02:14:32  INFO     flashing simpleserial-target-CWLITEARM.hex
+02:15:05  INFO     saved 1000 traces to k2
+02:15:05  INFO     capture 3: column = [4, 5, 6, 7, 1, 2]
+02:15:06  INFO     flashing simpleserial-target-CWLITEARM.hex
+02:15:38  INFO     saved 1000 traces to k3
+02:15:38  INFO     capture 4: column = [5, 6, 7, 1, 2, 3]
+02:15:40  INFO     flashing simpleserial-target-CWLITEARM.hex
+02:16:12  INFO     saved 1000 traces to k4
+02:16:12  INFO     capture 5: column = [6, 7, 1, 2, 3, 4]
+02:16:13  INFO     flashing simpleserial-target-CWLITEARM.hex
+02:16:46  INFO     saved 1000 traces to k5
+02:16:46  INFO     capture 6: column = [7, 1, 2, 3, 4, 5]
+02:16:48  INFO     flashing simpleserial-target-CWLITEARM.hex
+02:17:20  INFO     saved 1000 traces to k6
+02:17:21  INFO     firmware config restored

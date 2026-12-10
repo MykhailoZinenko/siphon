@@ -1,0 +1,95 @@
+03:02:47  INFO     loading 7 profiling captures from campaign_column_c0
+03:02:47  INFO     locating each neuron's multiply
+03:02:49  INFO     points of interest, in execution order: [4233, 4813, 5433, 6053, 6717, 7333]
+03:02:49  INFO     building templates
+03:02:49  INFO     loading 7 profiling captures from campaign_column
+03:02:49  INFO     locating each neuron's multiply
+03:02:50  INFO     points of interest, in execution order: [4233, 4813, 5433, 6053, 6717, 7334]
+03:02:50  INFO     building templates
+03:02:50  INFO     loading 7 profiling captures from campaign_column_c5
+03:02:50  INFO     locating each neuron's multiply
+03:02:51  INFO     points of interest, in execution order: [4233, 4813, 5433, 6053, 6717, 7333]
+03:02:51  INFO     building templates
+03:02:51  INFO     column 0
+03:02:51  INFO     loading attack traces from attack_c0
+03:02:51  INFO     scoring hypotheses
+03:02:51  INFO     loading attack traces from attack_c0
+03:02:51  INFO     scoring hypotheses
+03:02:51  INFO     loading attack traces from attack_c0
+03:02:51  INFO     scoring hypotheses
+03:02:51  INFO     column 0: 6/6
+03:02:51  INFO     column 1
+03:02:51  INFO     loading attack traces from attack
+03:02:51  INFO     scoring hypotheses
+03:02:51  INFO     loading attack traces from attack
+03:02:51  INFO     scoring hypotheses
+03:02:51  INFO     loading attack traces from attack
+03:02:51  INFO     scoring hypotheses
+03:02:52  INFO     column 1: 6/6
+03:02:52  INFO     column 2
+03:02:52  INFO     loading attack traces from attack_c2
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     loading attack traces from attack_c2
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     loading attack traces from attack_c2
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     column 2: 6/6
+03:02:52  INFO     column 3
+03:02:52  INFO     loading attack traces from attack_c3
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     loading attack traces from attack_c3
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     loading attack traces from attack_c3
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     column 3: 6/6
+03:02:52  INFO     column 4
+03:02:52  INFO     loading attack traces from attack_c4
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     loading attack traces from attack_c4
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     loading attack traces from attack_c4
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     column 4: 6/6
+03:02:52  INFO     column 5
+03:02:52  INFO     loading attack traces from attack_c5
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     loading attack traces from attack_c5
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     loading attack traces from attack_c5
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     column 5: 6/6
+03:02:52  INFO     column 6
+03:02:52  INFO     loading attack traces from attack_c6
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     loading attack traces from attack_c6
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     loading attack traces from attack_c6
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     column 6: 6/6
+03:02:52  INFO     column 7
+03:02:52  INFO     loading attack traces from attack_c7
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     loading attack traces from attack_c7
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     loading attack traces from attack_c7
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     column 7: 6/6
+03:02:52  INFO     column 8
+03:02:52  INFO     loading attack traces from attack_c8
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     loading attack traces from attack_c8
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     loading attack traces from attack_c8
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     column 8: 6/6
+03:02:52  INFO     column 9
+03:02:52  INFO     loading attack traces from attack_c9
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     loading attack traces from attack_c9
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     loading attack traces from attack_c9
+03:02:52  INFO     scoring hypotheses
+03:02:52  INFO     column 9: 6/6
+03:02:52  INFO     x3 neuron 0: votes [6, 5, 5]
+03:02:52  INFO     x9 neuron 5: votes [-5, -7, -5]
+03:02:52  INFO     recovered 60/60
