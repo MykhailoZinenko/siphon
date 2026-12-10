@@ -7,14 +7,15 @@ T = TypeVar("T")
 
 
 class Reporter:
-    """No-op reporter base class; subclass to actually display progress."""
+    """No-op base class, so analysis code can call stage/detail/track without
+    an import of rich or any other terminal library - ui.Session is the only
+    subclass that actually prints anything."""
 
     def stage(self, message: str) -> None:
-        """A new phase of work started (no-op here)."""
+        pass
 
     def detail(self, message: str) -> None:
-        """Something worth mentioning within the current phase (no-op here)."""
+        pass
 
     def track(self, items: Iterable[T], description: str, total: int | None = None) -> Iterable[T]:
-        """Wrap an iterable to report progress over it; default just passes items through."""
         return items

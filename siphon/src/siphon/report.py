@@ -70,9 +70,10 @@ def write_layer(run: Run, configs: list, results: list[list], panel: list | None
 
     if split:                                     # only when voting cleared a disagreement
         lines += ["", "## Where the campaigns disagreed", "",
-                  "One campaign is not quite enough: the weakest neuron's leak profile is",
-                  "a plateau, so `argmax` lands arbitrarily and occasionally flips a weight.",
-                  "Independent campaigns fail on different cells, so the majority clears it.",
+                  "Voting is a cross-check here, not a requirement. The earlier claim",
+                  "that one campaign was not enough came from a plateau in the leakage",
+                  "MODEL's profile rather than in the leakage: with points chosen by SNR",
+                  "over the known `v`, one campaign gives 60/60 and 0 unstable cells.",
                   "", "| cell | votes | taken |", "|---|---|---|"]
         for col, n, votes in split:
             taken = max(set(votes), key=votes.count)

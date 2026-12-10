@@ -24,7 +24,8 @@ from siphon.setup import Setup                                        # noqa: E4
 
 
 def forward(weights, xs, bias, m0, shift, zero_point):
-    """Transcribed from firmware/husky/network.c::neuron_forward().
+    """Transcribed from firmware/husky/network.c::neuron_forward(), vectorised
+    over rows of `xs`.
 
     The output zero point is NOT optional. Omitting it was a real error here:
     it moved the reconstruction's output by 128 codes and made the behavioural
@@ -32,7 +33,6 @@ def forward(weights, xs, bias, m0, shift, zero_point):
     of the reference implementation's documented answers exactly, which is the
     check that caught the mistake.
     """
-    """The firmware's neuron_forward(), vectorised over rows of `xs`."""
     acc = xs.astype(np.int64) @ weights.astype(np.int64) + bias
     product = acc * np.int64(m0)
     bits = 31 - shift

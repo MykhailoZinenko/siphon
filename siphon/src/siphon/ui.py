@@ -91,13 +91,11 @@ class Session(Reporter):
             self.log.info(Text.from_markup(text).plain.strip())  # strip markup for the log file
 
     def __enter__(self) -> "Session":
-        """Open the progress bar for the duration of the `with` block."""
         self._bar = _progress()
         self._bar.__enter__()
         return self
 
     def __exit__(self, *exc) -> None:
-        """Close the progress bar."""
         bar, self._bar = self._bar, None
         bar.__exit__(*exc)
 
@@ -126,11 +124,9 @@ class _Nested(Reporter):
         self.parent.detail(message)
 
     def detail(self, message: str) -> None:
-        """Forward to the parent's detail line."""
         self.parent.detail(message)
 
     def track(self, items, description, total=None):
-        """Forward to the parent's progress bar."""
         return self.parent.track(items, description, total=total)
 
 

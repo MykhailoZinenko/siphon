@@ -12,27 +12,24 @@ from .config import PACKAGE_ROOT
 
 @dataclass
 class Run:
-    """A single run's output folder and the standard files inside it."""
+    """A single run's output folder: config snapshot, log and results kept
+    together, so one folder is the whole record of what was run and found."""
     root: Path
 
     @property
     def log(self) -> Path:
-        """Path to this run's log file."""
         return self.root / "siphon.log"
 
     @property
     def config_snapshot(self) -> Path:
-        """Path to the copied config (single-config case)."""
         return self.root / "config.yaml"
 
     @property
     def report(self) -> Path:
-        """Path to this run's markdown report."""
         return self.root / "report.md"
 
     @property
     def results(self) -> Path:
-        """Path to this run's JSON results."""
         return self.root / "results.json"
 
 

@@ -80,7 +80,12 @@ def profile_bias(M, counts, qs, T, have, lo, bgrid, wrange, inv, iters=6):
     with `offset` common to every index. Alternating minimisation: pick each
     index's best weight at the current offset, then set the offset to the
     count-weighted mean residual of those picks. Both steps are exact, so the
-    objective cannot increase.
+    objective cannot increase from one iteration to the next.
+
+    `iters=6` is a fixed budget, not a convergence check - the loop runs
+    exactly six rounds and never tests whether `offset` or the picks have
+    stopped moving, so it has not been shown to have converged by then, only
+    to have been run that many times on every grid search in this file.
     """
     n_idx, n_val, n_pt = M.shape
     total = np.full(len(bgrid), -np.inf)

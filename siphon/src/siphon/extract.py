@@ -73,8 +73,13 @@ def _column_config(campaign: Path, attack: Path, column: int, header: Path,
 def layer1_weights(campaigns: list[tuple[Path, int]], attacks: dict[int, Path],
                    header: Path, traces: int, reporter: Reporter) -> list[list[int]]:
     # Recover every column (voting across campaigns); returns the neurons x inputs matrix.
-    # One wrong weight cascades (shifts acc, collapses the activation fit), so the
-    # weakest neuron's plateau is cleared by voting: 1 campaign 59/60, 3 give 60/60.
+    # One wrong weight cascades, and that was measured: a driver run with the
+    # broken POI search lost one weight, which shifted that neuron's
+    # accumulator, collapsed its activation fit (1/s = 80 against a true 23.9),
+    # dragged b2 to -12 and took decision agreement from 99.98% to 88.7%.
+    # Voting over several campaigns is kept as a cross-check, but it is not what
+    # fixes that: the "59/60, three campaigns give 60/60" story was an artifact
+    # of the same POI search. Correct points give 60/60 from one campaign.
     cfgs = {c: _column_config(campaigns[0][0], p, c, header, campaigns[0][1], traces)
             for c, p in sorted(attacks.items())}
     profiles = [profile(_column_config(path, next(iter(attacks.values())), 0, header,

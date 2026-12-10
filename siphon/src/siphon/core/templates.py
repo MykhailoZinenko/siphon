@@ -5,7 +5,20 @@ from dataclasses import dataclass
 
 import numpy as np
 
-RIDGE = 1e-9        # keeps the covariance invertible when a class is small
+RIDGE = 1e-9        # added to the covariance diagonal before inverting
+# Trades numerical stability against fidelity to the measured leakage. Too
+# small and a near-singular covariance (too few traces relative to the number
+# of points) makes the inverse blow up and the Mahalanobis term explode -
+# measured elsewhere in this file as the mechanism that handed every answer to
+# w = 0 when per-class covariances were used at 2-8 traces per class. Too large
+# and the ridge itself dominates the matrix, erasing real differences in
+# leakage shape between classes. 1e-9 was never tuned against either failure
+# mode; it has only ever been checked to be small enough not to matter when the
+# pooled covariance has plenty of degrees of freedom. Revisit it whenever the
+# point count (`width`) grows, or the trace count per class shrinks, enough
+# that the scatter matrix's degrees of freedom (pooled: sum of (n_class - 1)
+# over classes; per-class: n_class - 1) approach `width` - that is when the
+# ridge stops being negligible next to the matrix's own eigenvalues.
 
 
 @dataclass

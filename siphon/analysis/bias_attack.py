@@ -314,6 +314,13 @@ def score_with_offset(model, acol, aqs, wrange, candidates, value_of,
     predicting no variation across stimulus is untestable once the level is free,
     so it is excluded rather than scored - and that is a real limitation to
     report, not a trick: this scorer cannot recover a zero weight.
+
+    `min_values=2` is that exclusion in general form, not a special case for
+    `w = 0`: ANY (weight, bias) pair whose stimulus set collapses to a single
+    accumulator value is equally absorbable by the free offset, whatever
+    produced the collapse - a weight of zero is simply the one way it happens
+    on this target, since the stimulus range is symmetric about zero and no
+    other weight maps every probed q to one value.
     """
     inv = next(iter(model.values())).inverse
     uq, inverse = np.unique(aqs, return_inverse=True)
@@ -649,6 +656,13 @@ def main():
         print(f"same scorer WITHOUT the offset fit: {pw:+d}, bias {pb}")
     else:
         method.rest_candidates = tuple(candidates)
+        # Relies on TemplateAttack.score's default min_coverage = 0.9
+        # (core/methods/templates.py), the same unexplained round number as
+        # joint.score's: below it a hypothesis can be judged on a smaller,
+        # easier slice of the traces than its competitors; above it a
+        # hypothesis missing one structurally unreachable class (see
+        # capture_plan.blocked_levels, 3 of every 512 bias-tiled values) is
+        # gated out even though it is otherwise well supported.
         got = method.score(model, acol, aqs, wrange,
                            target.value, pois=pois, truth=victim_weight)
         order = sorted(got.ranking.items(), key=lambda kv: -kv[1])

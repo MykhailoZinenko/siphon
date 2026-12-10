@@ -38,7 +38,16 @@ class Capture:
 
     @property
     def firmware_key(self) -> tuple:
-        """Captures sharing this need only one flash."""
+        """Captures sharing this need only one flash.
+
+        Built from `flash` only - `stimulus` is deliberately left out of flash
+        identity, because what is flashed and what is probed are independent.
+        The bias-sweep plan relies on this: one flash produces both the
+        unit-weight capture (contiguous q, `bias_plan`'s `base`) and its link
+        probe (a different, sparser q set at the link weight), and both must
+        group into the same flash group in `run()` even though their
+        `stimulus` tuples differ.
+        """
         return tuple(sorted((k, tuple(sorted(v.items())) if isinstance(v, dict) else v)
                             for k, v in self.flash.items()))
 

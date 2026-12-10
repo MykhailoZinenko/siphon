@@ -152,6 +152,18 @@ def score(templates, leakage: np.ndarray, inputs: np.ndarray,
     is kept when it covers `min_coverage` of the traces, and scored per covered
     trace - otherwise a guess could win by predicting fewer of them. Same rule
     as the layer-2 bias attack.
+
+    0.9 itself is a round number, not a tuned one - no run in this project has
+    swept it. Below it, a hypothesis can be kept on a small, easy slice of the
+    traces (its own best-covered classes), which is the common-support bug this
+    threshold exists to bound: different hypotheses would then be judged on
+    different, unequally hard evidence, the same failure that biased the
+    weight-only scorer toward thin classes before pooled covariances fixed it.
+    Above it (closer to 1.0), a hypothesis that is otherwise well supported but
+    is missing one class it can structurally never get - the swept-bias tiling
+    leaves 3 of every 512 accumulator values unreachable at fixed residues
+    (capture_plan.blocked_levels) - would be gated out as "unusable" rather than
+    scored on what it does cover.
     """
     levels = np.unique(inputs)
     counts = np.array([int((inputs == level).sum()) for level in levels])
