@@ -61,11 +61,20 @@ class Method(Protocol):
     needs_leakage_model: bool
 
     def coverage_required(self, value_of, hypotheses, xs) -> set[int]:
-        """Every class a hypothesis could need; a campaign must produce all of them.
+        """Every class a hypothesis could need, so a plan can be checked.
 
-        Both of this project's expensive campaign bugs were violations of this
-        one contract - the missing v=0 template that made a zero weight score
-        -inf, and the profiling bias that did not match the victim's (1/6).
+        Both of this project's expensive campaign bugs were missing classes:
+        no template for v = 0, which makes a zero weight score -inf and
+        unrecoverable, and a profiling bias that did not match the victim's,
+        which moves the required keys off the lattice the campaign covered.
+
+        This is a diagnostic, not a gate. Nothing in the capture path calls it;
+        the zero-weight rule is enforced separately and concretely by
+        `capture_plan.profile_plan`, and template coverage is enforced at
+        scoring time by `TemplateAttack.score`'s `min_coverage`. Use it to ask
+        what a planned campaign would have to produce - which is what
+        `tests/test_coverage_contract.py` does - rather than assuming a
+        campaign was validated against it.
         """
         ...
 

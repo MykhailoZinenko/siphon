@@ -3,7 +3,10 @@
 # Measured on this unit, 16.11.2026:
 #   12-bit ADC (the CW-Lite is 10-bit), up to 131070 samples per capture.
 #   The MNIST 784-MAC loop triggers for 28692 ADC samples at adc_mul=4, i.e.
-#   ~7173 target cycles, ~36.6 samples per multiply-accumulate.
+#   ~7173 target cycles. That figure covers the post-loop bias, requantisation
+#   and ReLU as well, so it is NOT 784 MACs: the loop runs from 248 to 28472 at
+#   36 samples per multiply-accumulate and the remaining 220 samples are the
+#   post-loop work. See targets/husky_mnist.py for the two measurements.
 #
 # Capture economics, measured: acquisition of 28692 samples takes 0.97 ms but a
 # trace costs 24.7 ms, so the cost is USB transfer and the serial round-trip, not

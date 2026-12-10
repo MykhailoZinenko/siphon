@@ -56,10 +56,32 @@ DEFINES = {
 }
 INPUTS = 784
 
-# Measured on this unit: the loop triggers for 28692 ADC samples at adc_mul=4,
-# 784 iterations, so ~36.6 samples per multiply-accumulate.
-LOOP_SPAN = (0, 28700)
-SAMPLES_PER_MAC = 28692 / INPUTS
+# Loop timing, measured on this unit at adc_mul=4 and corrected 04.12.2026.
+# The trigger wraps all of neuron_forward(), so it covers the 784 MACs AND the
+# bias add, the Q31 requantisation and the ReLU. Dividing the 28692 trigger
+# samples by 784 therefore spreads the post-loop work across the loop and gives
+# 36.6, which is impossible: 248 + 784*36.6 = 28942 exceeds the trigger.
+#
+# The two landmarks that fix it, neither of them inferred from the other:
+#   248  iteration 0. Before it the trace cannot depend on the varied input at
+#        all, so SNR sits at the noise floor (0.06) until 248 and jumps to 4.
+#   36   samples per MAC, from the spike spacing (median gap 36.0 over 747
+#        detected leak events), confirmed independently from the repeating
+#        pattern in the trace.
+# So the loop ends at 248 + 784*36 = 28472 and the post-loop work is the
+# remaining 220 samples, not the ~1700 the old arithmetic implied.
+LOOP_START = 248
+SAMPLES_PER_MAC = 36
+LOOP_END = LOOP_START + INPUTS * SAMPLES_PER_MAC      # 28472
+TRIGGER_END = 28700
+
+# A point of interest may sit past the loop: the accumulator value survives
+# into the post-loop `acc + bias` and requantisation window, and that is where
+# the working point sets for both headline results live (28456-28613). So the
+# searchable span runs to the end of the trigger, not to LOOP_END - but note
+# the high-SNR samples out there leak the `remainder > half` BRANCH, one bit,
+# while the accumulator value itself only leaks in-loop at SNR 2-7.
+LOOP_SPAN = (0, TRIGGER_END)
 
 # 14 values, geometric in magnitude so the leak is graded in |w*q| rather
 # than only in its sign (notes/26), and few enough that each template class
@@ -242,9 +264,16 @@ class HuskyMNIST:
 
     # --- leak structure -------------------------------------------------
     def regions(self, unit) -> Region:
-        """Iterations from this index onward: before it, q is not yet in acc."""
+        """Iterations from this index onward: before it, q is not yet in acc.
+
+        At a point inside iteration k the accumulator holds index i's product
+        only for k >= i, so the search must start at i's own iteration. The
+        start is LOOP_START + i*SAMPLES_PER_MAC and not i*(trigger/784): the
+        latter omits the loop's 248-sample lead-in and inflates the period by
+        the post-loop work, which put the search 219 samples late at index 783.
+        """
         index, = unit.id
-        start = int(index * SAMPLES_PER_MAC)
+        start = LOOP_START + index * SAMPLES_PER_MAC
         return Region(span=(start, LOOP_SPAN[1]), period=SAMPLES_PER_MAC,
                       note=f"in-loop accumulator from iteration {index}")
 

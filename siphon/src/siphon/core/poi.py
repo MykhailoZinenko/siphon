@@ -67,23 +67,31 @@ def leak_profile(traces_by_capture, inputs_by_capture, flashed_weights,
     return between / np.maximum(within, 1e-12)          # between-magnitude / within
 
 
-def _tvla_once(traces: np.ndarray, values: np.ndarray, min_class: int) -> np.ndarray:
-    # Per-sample |Welch t| of each class of v against the rest, maxed over classes.
-    # Each class's moments are accumulated once and the complement is derived from
-    # the totals, so no class ever materialises a copy of the other traces.
-    shift = traces[0].astype(np.float64)        # shifts cancel in both t terms
-    counts, sums, squares = {}, {}, {}
+def _tvla_accumulate(traces: np.ndarray, values: np.ndarray, shift: np.ndarray,
+                     counts: dict, sums: dict, squares: dict) -> None:
+    # Add one capture's per-class moments in place. `shift` must be the SAME
+    # array for every capture of a pooled profile, or the squares do not
+    # combine; it cancels in both t terms, so its value does not matter.
     for value in np.unique(values):
         rows = traces[values == value].astype(np.float64) - shift
-        counts[value] = len(rows)
-        sums[value] = rows.sum(axis=0)
-        squares[value] = np.einsum("ij,ij->j", rows, rows)
+        key = int(value)
+        counts[key] = counts.get(key, 0) + len(rows)
+        total = rows.sum(axis=0)
+        sums[key] = total if key not in sums else sums[key] + total
+        sq = np.einsum("ij,ij->j", rows, rows)
+        squares[key] = sq if key not in squares else squares[key] + sq
 
+
+def _tvla_from_moments(counts: dict, sums: dict, squares: dict,
+                       samples: int, min_class: int) -> np.ndarray:
+    # Per-sample |Welch t| of each class of v against the rest, maxed over
+    # classes. The complement is derived from the totals, so no class ever
+    # materialises a copy of the other traces.
     total_n = sum(counts.values())
     total_sum = sum(sums.values())
     total_square = sum(squares.values())
 
-    best = np.zeros(traces.shape[1])
+    best = np.zeros(samples)
     for value, n_a in counts.items():
         n_b = total_n - n_a
         if n_a < max(min_class, 2) or n_b < 2:
@@ -95,6 +103,13 @@ def _tvla_once(traces: np.ndarray, values: np.ndarray, min_class: int) -> np.nda
         denom = np.sqrt(var_a / n_a + var_b / n_b)
         best = np.maximum(best, np.abs(mean_a - mean_b) / np.maximum(denom, 1e-12))
     return best
+
+
+def _tvla_once(traces: np.ndarray, values: np.ndarray, min_class: int) -> np.ndarray:
+    counts, sums, squares = {}, {}, {}
+    shift = traces[0].astype(np.float64)        # shifts cancel in both t terms
+    _tvla_accumulate(traces, values, shift, counts, sums, squares)
+    return _tvla_from_moments(counts, sums, squares, traces.shape[1], min_class)
 
 
 def tvla_profile(traces_by_capture, inputs_by_capture, flashed_weights,
@@ -117,7 +132,18 @@ def tvla_profile(traces_by_capture, inputs_by_capture, flashed_weights,
               for inputs, weight in zip(inputs_by_capture, flashed_weights)]
 
     if scope == "pooled":
-        best = _tvla_once(np.concatenate(traces_by_capture), np.concatenate(values), min_class)
+        # Streamed per capture, not concatenated. `np.concatenate` over every
+        # capture of a campaign is what the project's memory rule forbids: at
+        # 128 captures x 250 traces x 29200 samples that is 7.5 GB of anonymous
+        # memory, and it took the machine down twice. The moments combine
+        # exactly, so this is the same number, not an approximation - pinned by
+        # test_poi_tvla.py.
+        counts, sums, squares = {}, {}, {}
+        shift = np.asarray(traces_by_capture[0][0], dtype=np.float64)
+        for capture, vals in zip(traces_by_capture, values):
+            _tvla_accumulate(capture, vals, shift, counts, sums, squares)
+        best = _tvla_from_moments(counts, sums, squares,
+                                  traces_by_capture[0].shape[1], min_class)
     elif scope == "capture":
         per = [_tvla_once(t, v, min_class) for t, v in zip(traces_by_capture, values)]
         best = np.mean(per, axis=0)

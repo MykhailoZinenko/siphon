@@ -102,12 +102,21 @@ def test_probes_vary_only_the_targeted_index(target):
 
 
 def test_regions_start_at_the_unit_s_own_iteration(target):
-    """Before iteration i the varied input is not in the accumulator yet."""
+    """Before iteration i the varied input is not in the accumulator yet.
+
+    Pinned against the measured timing, because the first version of this test
+    asserted index 0 starts at sample 0 and the period is trigger/784 = 36.6.
+    Both are wrong: the trigger wraps the post-loop work too, so that period
+    spread 220 samples of bias and requantisation across the loop and put the
+    search 219 samples late at index 783.
+    """
     units = target.units()
-    assert target.regions(units[0]).span[0] == 0
+    assert target.regions(units[0]).span[0] == 248        # iteration 0, measured
+    assert target.regions(units[0]).period == 36          # from the spike spacing
     early, late = target.regions(units[100]), target.regions(units[700])
     assert early.span[0] < late.span[0]
-    assert late.span[0] == pytest.approx(700 * early.period, rel=1e-3)
+    assert late.span[0] == 248 + 700 * 36
+    assert late.span[0] - early.span[0] == 600 * 36       # linear in the index
 
 
 def test_value_is_the_affine_relation(target):

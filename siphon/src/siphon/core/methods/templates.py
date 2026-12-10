@@ -125,8 +125,21 @@ class TemplateAttack:
 
         if not usable:
             raise RuntimeError("no hypothesis had enough template coverage")
-        if not support.any():                    # no trace is usable by all
-            support = np.ones(len(xs), dtype=bool)
+        if not support.any():
+            # Refusing, not widening. This branch used to reset `support` to
+            # all-True, which looks harmless and silently undoes trap 2 above:
+            # `rows = support & present` then collapses to `present`, so every
+            # hypothesis is again averaged over its own subset, and
+            # `traces_used` reports the full attack set that no candidate
+            # actually used. Reachable whenever many hypotheses each clear
+            # min_coverage while missing a DIFFERENT part of the stimulus, so
+            # the intersection is empty: likely at 256 int8 candidates.
+            raise RuntimeError(
+                f"{len(usable)} hypotheses cleared coverage {min_coverage} but "
+                "no attack trace is usable by all of them, so they cannot be "
+                "compared on equal evidence. Widen the campaign's template "
+                "coverage, raise min_coverage to admit fewer candidates, or "
+                "restrict the stimulus.")
 
         # pass 2: score every survivor on the same traces
         ranking: dict[tuple[int, int], float] = {}
@@ -143,6 +156,14 @@ class TemplateAttack:
 
         order = sorted(ranking.items(), key=lambda kv: -kv[1])
         (best_secret, best_rest), best = order[0]
+        # The runner-up is the best score of a DIFFERENT secret, so a pair of
+        # (w, rest) hypotheses agreeing on w does not count as competition.
+        # When only one secret survives there is nothing to compare against and
+        # the margin is 0 by this fallback - indistinguishable from a genuine
+        # tie, so read `considered` before reading a margin of 0. The project's
+        # own measurements say the margin is not a confidence signal anyway:
+        # on the CW-Lite layer the one wrong weight ranked 4th lowest of 60 by
+        # margin, behind three correct ones.
         runner = next((v for (s, _), v in order if s != best_secret), best)
         secrets = {s for s, _ in ranking}
         return Recovered(

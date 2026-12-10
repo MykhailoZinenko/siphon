@@ -4,6 +4,8 @@
 # collinear; templates keyed on v separate them.
 from __future__ import annotations
 
+import math
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -96,6 +98,15 @@ def recover(profiling: dict[int, np.ndarray], attack: np.ndarray, tags: np.ndarr
         scored = score(templates, attack[rows][:, pois].astype(np.float64),
                        levels, hypotheses)
         ranked = sorted(scored.items(), key=lambda kv: -kv[1])
+        # -inf means a hypothesis needed a class the campaign never produced.
+        # If every one is -inf, ranked[0] is arbitrary and the margin is nan,
+        # yet it prints as an ordinary wrong weight. Same guard as attack.py.
+        if not math.isfinite(ranked[0][1]):
+            raise RuntimeError(
+                f"input {j}: no hypothesis has templates for every activation "
+                f"it needs, so there is nothing to rank. Usually the leak "
+                f"points landed on the wrong input, or the campaign is missing "
+                f"an activation level.")
         results.append(InputResult(
             index=j, pois=pois, truth=None if truth is None else truth[j],
             recovered=ranked[0][0], margin=ranked[0][1] - ranked[1][1],

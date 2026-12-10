@@ -1,6 +1,7 @@
 # Layer-1 recovery: profile a campaign once, then recover any column with it.
 from __future__ import annotations
 
+import math
 from collections import Counter
 from dataclasses import dataclass, field, replace
 from functools import partial
@@ -10,6 +11,7 @@ import numpy as np
 
 from .config import Config
 from .core.models import template_key
+from .core.provenance import StaleData
 from .progress import Reporter
 from .core.poi import assign_pois, extra_pois, leak_profile, tvla_profile
 from .core.templates import Template, build, coverage, score
@@ -141,14 +143,26 @@ def recover(profile: Profile, config: Config,
     traces = load_traces(config.attack, config.attack_traces, config.window, reporter)
     inputs = load_inputs(config.attack, config.attack_traces, config.column)
     truth = ground_truth(config.firmware_config, config.column)     # scoring only
+    # Refuse on a stamp mismatch rather than warn. Five of this project's worst
+    # time sinks were the same mistake - traces scored against a state they were
+    # not captured under - and every one of them produced a plausible-looking
+    # table, so a yellow line among six per-neuron status rows is not enough.
+    # `new-target` and `train-target` both overwrite the pristine header, which
+    # is how an old attack directory ends up being scored against a new network.
+    # Pass --force on the newer `siphon run` path for deliberate cross-model work.
     stamp = config.attack / "target.sha"
-    if stamp.exists():
-        import hashlib
-        current = hashlib.sha256(config.firmware_config.read_bytes()).hexdigest()[:16]
-        if stamp.read_text().strip() != current:
-            reporter.detail("[yellow]warning: these traces were captured from a "
-                            "different network than the header holds; the truth "
-                            "column is not theirs[/yellow]")
+    import hashlib
+    current = hashlib.sha256(config.firmware_config.read_bytes()).hexdigest()[:16]
+    if not stamp.exists():
+        reporter.detail(f"[yellow]{config.attack.name} carries no target.sha, so "
+                        "the network it was captured from cannot be checked; the "
+                        "truth column may not be theirs[/yellow]")
+    elif stamp.read_text().strip() != current:
+        raise StaleData(
+            f"{config.attack.name} was captured from network "
+            f"{stamp.read_text().strip()} but {config.firmware_config.name} now "
+            f"holds {current}, so the truth column is not theirs. Recapture the "
+            f"attack set, or restore the header these traces belong to.")
 
     reporter.stage("scoring hypotheses")
     key = template_key(profile.key)              # must match how they were built
@@ -159,6 +173,17 @@ def recover(profile: Profile, config: Config,
         scores = score(templates, traces[:, pois].astype(np.float64),
                        inputs, config.hypotheses, key=key)
         ranked = sorted(scores.items(), key=lambda kv: -kv[1])      # best likelihood first
+        # `score` assigns -inf to a hypothesis whose class has no template, so
+        # if a campaign is too sparse for this neuron EVERY candidate is -inf
+        # and ranked[0] is an arbitrary dict-order pick with a nan margin. It
+        # renders as an ordinary wrong weight, indistinguishable from a near
+        # miss. joint.py already guards this; so does this path now.
+        if not math.isfinite(ranked[0][1]):
+            raise RuntimeError(
+                f"neuron {neuron}: none of the {len(config.hypotheses)} "
+                f"hypotheses has templates for every value it needs, so there "
+                f"is nothing to rank. The campaign is too sparse here, or the "
+                f"point of interest is on the wrong neuron.")
         results.append(NeuronResult(
             neuron=neuron,
             poi=pois,
@@ -179,9 +204,15 @@ def run(config: Config, reporter: Reporter | None = None) -> list[NeuronResult]:
 def vote(profiles: list[Profile], config: Config,
          reporter: Reporter | None = None) -> list[NeuronResult]:
     # Recover with several campaigns and take the majority per neuron.
-    # The weakest neuron's SNR profile is a plateau, so one campaign's argmax can
-    # flip a weight (and the margin does not reveal which). Independent campaigns
-    # fail on different cells, so a constant number of them clears it.
+    #
+    # This is a free cross-check, NOT a correctness requirement. The earlier
+    # rationale - "the weakest neuron's profile is a plateau, so one campaign's
+    # argmax can flip a weight" - was an artifact of the model-based POI search:
+    # the plateau sat in the model's profile, not in the leakage. With points
+    # chosen by SNR over the known v, one campaign gives 60/60 on full traces
+    # and 60/60 on each of six bootstrap resamples, with 0 unstable cells of 60
+    # where there were 4 (notes/23-poi-fix.md). Voting is kept because it costs
+    # nothing once the campaigns exist and it can still catch a bad campaign.
     per = [recover(p, config, reporter) for p in profiles]
     out = []
     for group in zip(*per):                              # same neuron across campaigns
