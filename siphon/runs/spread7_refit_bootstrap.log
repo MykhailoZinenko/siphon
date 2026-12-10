@@ -1,0 +1,12 @@
+# Re-run 2026-12-10 of the 93.4% result with six profiling-set bootstraps.
+# venv/bin/python siphon/analysis/spread_attack.py spread7 --setup mnist-tail --points 12 --spacing 8 --floor 28400 --indices 0:784:1 --refit --bootstrap 6
+# Each bootstrap redraws the 512 captures with replacement (seed 0); the refit map is held at its fitted values.
+refit on 949 shared classes (784 indices from pass one)
+   slope per point: 1.556  0.988  0.954  0.975  0.982  1.003  0.991  0.917  0.964  0.911  0.967  0.897
+732/784 exact, 771/784 within +-2
+bootstrap 1: 677/784 exact
+bootstrap 2: 655/784 exact
+bootstrap 3: 672/784 exact
+bootstrap 4: 676/784 exact
+bootstrap 5: 660/784 exact
+bootstrap 6: 667/784 exact

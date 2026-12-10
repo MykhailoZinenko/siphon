@@ -47,6 +47,7 @@ Memory: POI columns only, one capture at a time (CLAUDE.md).
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -189,6 +190,9 @@ def main():
                          "the 784 probed indices, at that one bias. Two stages "
                          "because the bias search costs O(biases x weights x "
                          "indices) and the final scoring costs one bias.")
+    ap.add_argument("--dump", metavar="PATH",
+                    help="with --score-all, store the recovered weights as "
+                         "JSON (index -> weight) plus PATH.meta.json")
     ap.add_argument("--center", type=int, default=0,
                     help="override the codegen centre, which is the ONLY thing "
                          "the fit takes from the victim. Any value in the same "
@@ -343,6 +347,28 @@ def main():
                 print(f"   indices {lo_i:>3}-{hi_i - 1:<3} "
                       f"{int((err[m] == 0).sum()):>3}/{int(m.sum()):<3} exact "
                       f"({100 * (err[m] == 0).mean():.0f}%)")
+        if args.dump:
+            # The answer, stored. Without this the percentages above were
+            # printed, copied into prose, and could not be re-scored later.
+            # Same index -> weight layout as spread7_recovered784*.json, so
+            # evaluate_neuron.py reads it unchanged; the run's own settings go
+            # in a sidecar next to it.
+            dump = Path(args.dump)
+            dump.write_text(json.dumps(
+                {str(int(i)): int(w) for i, w in zip(kept_idx, got)}))
+            dump.with_suffix(".meta.json").write_text(json.dumps({
+                "campaign": args.tag, "data": str(args.data),
+                "points": list(samples), "qmax": args.qmax,
+                "resample_seed": args.resample,
+                "attack_traces_max_per_index": int(counts.sum(1).max()),
+                "stimulus_values": uq.tolist(),
+                "bias_grid_candidates": int(len(bgrid)),
+                "bias_grid_range": [int(bgrid[0]), int(bgrid[-1])],
+                "recovered_bias": b_hat, "victim_bias": victim_bias,
+                "margin_sd": gap / max(sd, 1e-12),
+                "indices_scored": int(n),
+                "exact": int((err == 0).sum())}, indent=1))
+            print(f"stored {dump}")
 
 
 if __name__ == "__main__":

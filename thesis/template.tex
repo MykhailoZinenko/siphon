@@ -286,7 +286,7 @@ weights, on a ChipWhisperer-Husky with an onboard SAM4S. Templates are built on
 the value held in the accumulator rather than on a leakage model, with the
 profiling offset treated as part of the hypothesis. On the smaller network all
 sixty first-layer weights and all six second-layer weights are recovered, and
-the reconstructed model reproduces the original classification on 99.98\% of
+the reconstructed model reproduces the original classification on 99.99\% of
 random inputs. On the MNIST neuron 732 of 784 weights are recovered
 exactly.
 
@@ -323,7 +323,7 @@ klasifikátora MNIST so 784 osemBitovými váhami so znamienkom na
 ChipWhisperer-Husky s čipom SAM4S. Šablóny staviame na hodnote v akumulátore,
 nie na modeli úniku, pričom posun pri profilovaní je súčasťou hypotézy. Na
 menšej sieti získavame všetkých šesťdesiat váh prvej vrstvy a všetkých šesť váh
-druhej vrstvy; rekonštruovaný model reprodukuje pôvodnú klasifikáciu na 99,98\%
+druhej vrstvy; rekonštruovaný model reprodukuje pôvodnú klasifikáciu na 99,99\%
 náhodných vstupov. Na neuróne MNIST obnovíme presne 732 zo 784 váh.
 
 \newpage
@@ -377,41 +377,9 @@ náhodných vstupov. Na neuróne MNIST obnovíme presne 732 zo 784 váh.
 % how to create a concise technical summary of their work.
 % Maximum: 0,5 page
 
-This work evaluates template-based differential power analysis as a model
-extraction technique against quantized neural networks on 32-bit
-microcontrollers. Two targets are measured with ChipWhisperer hardware: a
-10--6--1 network on an STM32F303 with 4-bit weights in $[-7,7]$, 3-bit
-activations and an int32 accumulator, re-flashed with signed 8-bit weights to
-isolate the effect of precision; and neuron 0 of the 784-input first fully
-connected layer of an int8 MNIST classifier on a SAM4S.
+This work evaluates template-based differential power analysis as a model-extraction technique against quantized neural networks on 32-bit microcontrollers. Two targets were measured on ChipWhisperer hardware: a 10--6--1 network on an STM32F303, with 4-bit and later signed 8-bit weights, and one neuron of an int8 MNIST first layer, with 784 weights, on a SAM4S. On both, the compiler fuses the multiply into one accumulate instruction, so the product is never stored and the attack uses the accumulator. Templates are one multivariate Gaussian per accumulator value, which assumes a distribution but no deterministic leakage model such as Hamming weight. An unknown additive constant is swept during profiling and joins the hypothesis as the pair (weight, constant).
 
-On both the compiler emits a fused multiply-accumulate (\texttt{smlabb}), so the
-product $w\cdot x$ is never written to a register or to memory. That does not
-exclude leakage from the multiplication, and we do observe input-dependent
-leakage there, but find it unusable because the operand dominates; the attack is
-built on the accumulator instead. Templates are one multivariate Gaussian per
-accumulator value, assuming no deterministic leakage model such as Hamming
-weight, though the Gaussian form is itself an assumption, and points of interest
-come from signal-to-noise ratio over the known intermediate. Where the
-accumulator carries an unknown constant, it is swept during profiling and the
-hypothesis becomes the pair (weight, constant).
-
-On the 10--6--1 network all 60 first-layer and all 6 second-layer weights are
-recovered exactly; of the six first-layer biases four are exact and two off by
-one, still giving the correct activation on 97--100\% of traces, and the second
-layer's bias is recovered but not its scale. The reconstruction matches the
-original decision on 99.98\% of 50\,000 random int8 inputs. With signed 8-bit
-weights, which raise the candidate set from 15 to 256, recovery is 6 of 6 with
-the target's own profiling parameters and 5 of 6 with attacker-chosen ones, both
-on the same board. On the MNIST neuron 732 of 784 weights are recovered exactly
-from a campaign using none of the victim's weights and none of its inputs, but
-assuming four of its constants: its bias, its two requantisation parameters and
-its output zero point. A swept-bias campaign removes the bias from that list,
-recovering it blind and exactly from a grid of 765 candidates and recovering
-757 of 784 weights, 96.6\%, which resampling holds at 93--94\%. Eight times as
-many flashes widen that grid to 33\,533 candidates at 753 weights, 96.0\%. Profiling and
-attack used one physical device throughout; transfer between physically
-distinct devices was not evaluated.
+On the 10--6--1 network all 60 first-layer and 6 second-layer weights are recovered exactly; four of six first-layer biases are exact and two are off by one, and the second-layer bias is recovered but not its scale. The reconstruction matches the original decision on 99.99\% of 50\,000 random int8 inputs. With signed 8-bit weights, recovery is 6 of 6 with the target's own profiling parameters and 5 of 6 with attacker-chosen ones, on one board. On the MNIST neuron, 732 of 784 weights are recovered exactly using none of the victim's weights or inputs, but assuming four of its constants: the bias, two requantisation parameters and the output zero point. A swept-bias campaign recovers the bias blind and exactly from 765 candidates, with 757 of 784 weights exact (96.6\%, 93 to 94\% resampled); with eight times the flashes the grid widens to 33\,533 candidates at 753 weights (96.0\%). Profiling and attack used one device; cross-device transfer was not evaluated.
 
 % Lay Summary (1 point)
 \chapter*{Lay~Summary}
@@ -438,7 +406,7 @@ This thesis measures how far that attack goes. I built the measurement setup and
 the analysis software, attacked two real networks running on two different
 microcontrollers, and recovered their internal numbers from power measurements
 alone. For the smaller network the recovered copy behaves almost identically to
-the original, agreeing with it on 99.98\% of test inputs, which means the model
+the original, agreeing with it on 99.99\% of test inputs, which means the model
 was effectively stolen. For one neuron of a larger handwriting-recognition
 network I recover individual values exactly and most of the rest approximately.
 
@@ -750,8 +718,8 @@ record claims. On the campaigns reported here it verified 128 of 128 flashes.
 
 \subsection*{Test suite}
 
-The suite contains 69 tests in 9 files, with a further 9 that require exclusive
-access to the firmware and are skipped while hardware is busy. They cover the
+The suite contains 148 tests in 15 files, with a further two that are skipped
+when the trace sets they would check against are absent. They cover the
 properties whose violation produces a plausible but incorrect result rather than
 an error:
 
@@ -777,8 +745,10 @@ an error:
 \subsection*{Records and limitations}
 
 Each analysis run writes a record containing a snapshot of its configuration, a
-log and the recovered values; 115 such records exist. Thirty-one notes files
-document the individual experiments and their outcomes.
+log and the recovered values; 117 such records exist, and they are published
+with the repository. A further 38 working notes document the individual
+experiments and their outcomes; these are written in Russian and are not part of
+the submitted repository.
 
 Two limitations affect reproducibility directly. Profiling and attack were
 performed on the same physical board, and template attacks are known to lose
@@ -895,10 +865,8 @@ would not expect.
 supervisor was treated as an experiment to run rather than advice to accept or
 decline, and the outcome was recorded either way. Several produced the results
 reported here: profiling with the bias swept, which is what recovers the
-victim's bias; using several points of interest per neuron instead of one,
-which took the signed 8-bit target from two of six weights to six of six; and
-storing the product in a volatile variable, which was the step that made
-profiling on an attacker-owned device work. Others were measured and did not
+victim's bias; and using several points of interest per neuron instead of one,
+which took the signed 8-bit target from two of six weights to six of six. Others were measured and did not
 hold: restricting the point search to the multiplication's own time window, and
 profiling with random weights in the unattacked positions. A suggestion that fails for a measured reason narrows the problem as much as
 one that succeeds.
@@ -918,8 +886,9 @@ All captured traces were deleted in November and had to be re-acquired, which
 cost the time of a re-capture and left the earlier figures standing as recorded
 measurements. And three errors in the scoring code were found after they had
 already produced plausible negative results. Both led to the same practice:
-every reported figure is checked by resampling before it is written down, and
-the capture provenance is recorded mechanically rather than remembered.
+every figure that can be is checked by resampling before it is written down, the
+exceptions are marked where they appear, and the capture provenance is recorded
+mechanically rather than remembered.
 
 \textbf{Diversity and inclusion.} The work is published so that it can be
 checked by people who do not have the hardware. The analysis runs on stored
@@ -943,7 +912,7 @@ in assumptions about the attacker.
 On the 10--6--1 network the answer is yes. All 60 first-layer weights and all 6
 second-layer weights are recovered, the first-layer biases are recovered
 together with the weights when the hypothesis is the pair (weight, bias), and
-the reconstructed model reproduces the original decision on 99.98\% of 50\,000
+the reconstructed model reproduces the original decision on 99.99\% of 50\,000
 random inputs. One caveat: the network is close to degenerate, with 91\% of its activations saturated, so the
 agreement overstates what would be obtained on a network that uses its hidden
 layer throughout its range.
@@ -961,7 +930,9 @@ set, from 25 attack traces at ten points of interest when profiling patches the
 victim's own weight; the adversary-owned configuration needs 50. Across the full 784-weight
 neuron, 732 weights are recovered exactly and the reconstructed neuron
 reproduces the original output on 97.5\% of uniform random inputs and 89.8\% of
-inputs drawn like a real image. The conditions limiting the
+inputs drawn like a real image. A swept-bias campaign, which recovers the
+victim's bias instead of assuming it, recovers 757 weights exactly, 96.6\%, and
+resampling holds that at 93 to 94\%. The conditions limiting the
 remainder are measured: the accumulator value leaks for a bounded interval after
 the weight enters it, and profiling transfers between weights only within that
 interval.
@@ -1015,11 +986,11 @@ takýmto preznačením zvyšku.
 
 \section*{Prvý cieľ: celá sieť}
 
-Prvým cieľom je sieť 10--6--1 s osembitovými váhami na mikrokontroléri
+Prvým cieľom je sieť 10--6--1 so štvorbitovými váhami na mikrokontroléri
 STM32F303. Získaných je všetkých 60 váh prvej vrstvy aj všetkých 6 váh druhej
 vrstvy. Zo šiestich posunov prvej vrstvy sú štyri presné a dva sa mýlia o
 jednotku, čo stále dáva správnu aktiváciu na 97 až 100 percentách stôp.
-Zložená sieť sa zhoduje s originálnym rozhodnutím na 99,98 percentách z 50 000
+Zložená sieť sa zhoduje s originálnym rozhodnutím na 99,99 percentách z 50 000
 náhodných vstupov.
 
 Toto číslo si však vyžaduje výhradu, ktorú práca uvádza spolu s ním: cieľová
@@ -1234,7 +1205,7 @@ recover all 60 first-layer and all 6 second-layer weights. Of the six
 first-layer biases four are exact and two are off by one, which still yields
 the correct activation on 97--100\% of traces; the second layer's bias is
 recovered and its scale is not. The reconstructed model matches the original
-decision on 99.98\% of 50\,000 random inputs. On one neuron of an int8 MNIST first layer, with 784 signed 8-bit
+decision on 99.99\% of 50\,000 random inputs. On one neuron of an int8 MNIST first layer, with 784 signed 8-bit
 weights, we recover 732 of 784 exactly from a campaign that uses none of the
 victim's weights and none of its inputs, and the reconstruction reproduces the
 original's output on 97.5\% of random inputs. We report the conditions under
@@ -1303,9 +1274,10 @@ like that. Weights are small integers, products accumulate in a wide register,
 and the output is rescaled by a fixed-point multiplier~\cite{jacob2018}. Two
 consequences follow, and they are what separate this work from the
 floating-point results above. First, on both of our targets the compiler fuses
-multiplication and accumulation into a single instruction, so the product never
-exists as an addressable value and nothing can be keyed on it; the attackable
-intermediate is the accumulator. Second, the accumulator carries an additive
+multiplication and accumulation into a single instruction, so the product is not
+available as a separate stored value to key templates on. The multiplication
+does leak, but weakly beside the operand it loads, and the intermediate that
+carries usable magnitude is the accumulator. Second, the accumulator carries an additive
 term that the adversary does not control: a bias on one target, the partial
 sum of 783 other products on the other. A template keyed on the product
 implicitly assumes the victim's own value for that term. Neither difficulty
@@ -1355,7 +1327,12 @@ suffices because the sign of the product follows the sign of the input. The
 campaign includes the value zero, without which a zero weight receives no
 template.
 
-\textbf{Points of interest.} Samples are ranked by signal-to-noise ratio
+\textbf{Points of interest.} Samples are ranked by signal-to-noise ratio, the
+variance between classes divided by the mean variance within them,
+\[
+\mathrm{SNR} = \frac{\operatorname{Var}_c\!\left(\mathbb{E}[t \mid c]\right)}
+{\mathbb{E}_c\!\left[\operatorname{Var}(t \mid c)\right]},
+\]
 computed over the known intermediate, grouped by magnitude within each sign, and
 restricted to the time range of the operation under attack. The loop period is
 established from the acquisition trigger length and confirmed from the spacing
@@ -1363,15 +1340,21 @@ of the leakage peaks; the first iteration is located as the first sample at
 which the signal-to-noise ratio rises above the noise floor, which cannot occur
 before the varied input enters the accumulator.
 
-\textbf{Scoring.} Candidates are ranked by summed log-likelihood under the
-templates. A single pooled within-class variance is used, so that candidates
-requiring few well-populated classes gain no advantage over candidates requiring
-many sparse ones.
+\textbf{Scoring.} A template is a multivariate Gaussian density over the $p$
+points of interest, fitted for each candidate value $c$ of the intermediate,
+\[
+p(t \mid c) = \frac{1}{\sqrt{(2\pi)^{p}\,|\Sigma|}}
+\exp\!\left(-\tfrac{1}{2}(t-\mu_c)^{\mathsf{T}}\Sigma^{-1}(t-\mu_c)\right),
+\]
+with a mean $\mu_c$ per class and one covariance $\Sigma$ pooled across classes.
+Candidates are ranked by summed log-likelihood over the attack traces,
+$\sum_i \log p(t_i \mid c)$, which is the maximum-likelihood rule. Pooling the
+covariance makes the normalising term identical for every candidate, so
+candidates requiring few well-populated classes gain no advantage over
+candidates requiring many sparse ones.
 
-\textbf{Validation.} Recoveries are checked by bootstrap resampling of the
-profiling traces, by splitting the attack set into disjoint halves, and by
-varying the trace count; results that move under resampling are reported as unstable, and the two
-figures that were not resampled are marked where they appear. Recovered networks are evaluated by running them against the original
+\textbf{Validation.} Recoveries are checked by bootstrap resampling, which redraws a trace set with replacement at its original size, repeats the recovery on each draw and counts how often the answer survives, applied to the profiling traces, by splitting the attack set into disjoint halves, and by
+varying the trace count; results that move under resampling are reported as unstable, and figures that were not resampled are marked where they appear. Recovered networks are evaluated by running them against the original
 on random inputs and comparing decisions.
 
 % Software Architecture
@@ -1473,10 +1456,20 @@ are~\cite{houmeasurements}. Table~\ref{tab:methods} summarises the outcome.
 
 Three of these outcomes are properties of the quantized layer rather than of the
 implementation. First, with the intermediate $v = w\cdot x$ and a correlation
-distinguisher, every weight hypothesis is a scalar multiple of the same vector;
-Pearson correlation is scale invariant, so all 14 candidates produce identical
-$|r|$, with a spread of $4.4\times10^{-16}$. A Hamming-weight model is therefore
-forced rather than chosen. Second, a linear-in-bits model of the measured
+distinguisher, every weight hypothesis is a scalar multiple of the same vector.
+The Pearson correlation coefficient between a hypothesis vector $h$ and a trace
+vector $t$,
+\[
+r(h,t) = \frac{\sum_i (h_i-\bar h)(t_i-\bar t)}
+{\sqrt{\sum_i (h_i-\bar h)^2}\,\sqrt{\sum_i (t_i-\bar t)^2}},
+\]
+is unchanged by positive scaling of either argument and changes sign under
+negative scaling, so all 14 nonzero candidates produce identical $|r|$, with a
+spread of $4.4\times10^{-16}$. The zero candidate has no variance and so no
+defined correlation. A Hamming-weight
+model, in which the leakage is taken to be the number of set bits in the
+intermediate, is therefore forced rather than chosen.
+Second, a linear-in-bits model of the measured
 leakage achieves $R^2 = 0.11$ against $0.31$ for a model based on magnitude,
 which is why the stochastic model fails here irrespective of implementation
 quality. Third, a good leakage model is not a good distinguisher: $|v|$ explains
@@ -1512,10 +1505,9 @@ biases and scales are recovered by profiling over a swept bias and maximising
 likelihood over the pair; four biases are exact and two are off by one, and the
 activations they produce are computed correctly on 97--100\% of traces.
 
-The reconstructed network reproduces the original's decisions on 99.98\% of
-50\,000 random int8 inputs, with 9 disagreements, all at
-$|\mathit{acc}_2 + b_2| \le 7$, that is, on the decision boundary; the hidden
-vector is exact on 99.25\%. On this target 91.1\% of activations are saturated, and in 400\,000
+The reconstructed network reproduces the original's decisions on 99.99\% of
+50\,000 random int8 inputs, with 4 disagreements; the hidden vector is exact on 99.31\% and the individual
+activations on 99.885\%. On this target 91.1\% of activations are saturated, and in 400\,000
 random inputs there is not one where all six hidden units are in their linear
 region. Our error bites only near activation thresholds, where the hidden vector
 is 88--89\% correct within one unit of a threshold and 100\% correct beyond
@@ -1600,14 +1592,11 @@ chosen set spanning $[-128,127]$ produces all 1507 classes and makes all 256
 evaluable.
 
 From one flash of 512 captures at 250 traces, using twelve points at spacing 8
-in the post-loop region, 680 of 784 weights are recovered exactly, 86.7\% with
-a Clopper--Pearson interval of $[84.2, 89.0]$, 749 within $\pm2$, mean absolute
+in the post-loop region, 680 of 784 weights are recovered exactly, 86.7\% with a 95\% Clopper--Pearson interval of $[84.2, 89.0]$ (the exact binomial interval, which does not rely on a normal approximation), 749 within $\pm2$, mean absolute
 error 0.295. A second scoring pass that recalibrates each point affinely, using
 class labels taken from the first pass and no ground truth, raises this to
 \textbf{732 of 784 exactly}, 93.4\% with interval $[91.4, 95.0]$, 771 within
-$\pm2$, mean absolute error 0.130. The improvement is established on the full
-784: the discordance is 67 against 15, giving an exact McNemar $p = 5.3\times
-10^{-9}$. It is \emph{not} established on subsamples of 40 weights, where the
+$\pm2$, mean absolute error 0.130. The improvement is established on the full 784. McNemar's test compares two procedures on the same items through the items on which exactly one is right, and under the null hypothesis each such item is equally likely to favour either; here 67 favour the refit and 15 the first pass, giving an exact $p = 5.3\times10^{-9}$. It is \emph{not} established on subsamples of 40 weights, where the
 same comparison gives 5 against 2 and $p = 0.45$; a 39-weight subsample has a
 confidence interval 17 percentage points wide and cannot separate the two.
 
@@ -1726,7 +1715,7 @@ observes it.
 Judged by behaviour rather than by parameters, the reconstruction agrees with
 the original. The output byte is exactly equal on 97.45\% of uniform int8
 stimuli and 89.77\% of stimuli drawn like a real image, with a mean absolute
-distance of 0.025 and 0.103 output codes and a maximum of one and two
+distance of 0.0255 and 0.103 output codes and a maximum of one and two
 respectively. The mean absolute accumulator error is 1016 and 1416, where one
 output code spans 4694. On the victim's own image the original returns $-84$ and
 the reconstruction $-83$.
@@ -1798,7 +1787,7 @@ negative control the offset fit above fails.
 
 Two campaign sizes bound what the sweep costs. An 18-flash campaign recovers
 the bias from a grid of 765 candidates, $\pm382$ around the truth, and 757 of
-784 weights exactly, 96.6\% with a 95\% interval of 95.0 to 97.6, holding at
+784 weights exactly, 96.6\% with a 95\% Wilson interval of 95.0 to 97.6, holding at
 93.4 to 94.0\% under resampling. A 146-flash campaign of ten hours widens the
 blind grid to 33\,533 candidates, $\pm16\,766$, and still returns the bias
 first, at 96.0\% of weights and 92.5 to 93.1\% resampled. So the swept
@@ -1876,8 +1865,8 @@ behavioural agreement exceeds parameter agreement, because the residual weight
 errors are small and partly cancel in the dot product, with a signed sum of
 $-6$ over 784 weights. The relationship does not hold in general, and it
 changes once the errors are larger: at 86.7\% exact the mean output distance is
-about one and a half times worse, 0.037 against 0.025 output codes on uniform
-stimuli and 0.157 against 0.103 on image-like ones. Reporting one number without
+about one and a half times worse, 0.037 against 0.0255 output codes on uniform
+stimuli and 0.156 against 0.103 on image-like ones. Reporting one number without
 the other is therefore uninformative in either direction. We also found that
 the constants themselves are not always identifiable: on target~A two neurons
 have compensating errors in bias and scale that produce nearly the same
@@ -1912,22 +1901,19 @@ same design, and is therefore an upper bound in this respect as well as in
 being measured on one physical device. Template attacks are known to degrade across devices, so
 every figure here is an upper bound on what an adversary achieves with a
 different unit of the same product. On target~A, 91.1\% of activations are
-saturated, so the 99.98\% decision agreement is measured on a network that
+saturated, so the 99.99\% decision agreement is measured on a network that
 barely uses its hidden layer. Near the activation thresholds the recovered
 hidden vector is correct on 88 to 89\% of inputs within one threshold unit and
 on 100\% beyond five, so the aggregate understates the error where it matters.
 Training a target that does use its hidden layer is implemented but not yet
 measured on hardware. The
 86.7\% figure on target~B is a favourable run, with bootstrap resampling of the
-profiling set giving 76--82\%, and the recalibrated 93.4\% figure has not been
-resampled at all: we report it as a single scoring pass over one campaign, so
-its repeatability is not established and it should be read as an upper bound.
+profiling set giving 76--82\%, and the recalibrated 93.4\% figure is a single pass over the full campaign. Redrawing the 512 captures of the profiling set with replacement six times, with the recalibration map held at its fitted values, gives 655 to 677 of 784 exact (83.5 to 86.3\%), so a resampled figure is lower and the 93.4\% should be read as an upper bound.
 The swept-bias result does not share that weakness, and on this ground we treat
 it rather than the product campaign as the stronger claim: it assumes one
 constant fewer and its 96.6\% is held at 93--94\% by resampling. The second layer's scale on target~A is not
 recovered, and we show it is underdetermined rather than merely noisy. Finally,
-the trace sets behind several recorded figures were lost during the project, so
-those numbers stand as recorded measurements rather than as quantities
+the trace sets behind several target~A figures were lost during the project: the signed 8-bit points-per-neuron results, the correlation and stochastic-model figures, the layer-2 configuration sweep, the 400\,000-input saturation count and the near-threshold error rates have no stored result file, so those numbers stand as recorded measurements rather than as quantities
 recomputable on demand; the acquisition is scripted, but a repetition is a new
 measurement.
 
@@ -1937,15 +1923,16 @@ We show that template analysis on the accumulator recovers quantized network
 parameters where product-based and model-based approaches fail, and that an
 unknown additive offset can be recovered jointly with the weight rather than
 assumed. On the smaller network the recovered parameters reproduce the original
-classifier on 99.98\% of random inputs, which meets the behavioural criterion
+classifier on 99.99\% of random inputs, which meets the behavioural criterion
 for extraction. On the MNIST neuron we recover 732 of 784 weights exactly from a
 single flash of parameters of our own choosing, and we state precisely what
 such a campaign must still share with the victim.
 
 Practically, the secrecy of a deployed quantized model rests on physical access
 control rather than on storage protection. One neuron's weights and its bias
-cost a 146-flash campaign of about ten hours on the board, plus 100 attack
-traces per weight.
+cost a 146-flash campaign of about ten hours on the board, plus 300 attack
+traces per weight; an 18-flash campaign of about 70 minutes does it with a
+bias search 44 times narrower.
 
 Three directions follow. Profiling and attack here use the same physical board,
 so a cross-device evaluation would establish whether the reported rates survive
@@ -2015,7 +2002,7 @@ and the same traces, so what differs between the rows is the method.
         1 & Non-profiled DPA (4.3.1) & Works under a Hamming-weight model. The
             identity model degenerates: every hypothesis is a scalar multiple
             of one vector and Pearson correlation is scale invariant, so all
-            14 candidates score identically to $4.4\times10^{-16}$. \\ \hline
+            14 nonzero candidates score identically to $4.4\times10^{-16}$. \\ \hline
         2 & Profiled DPA (4.3.2.1) & Works, 22 traces. \\ \hline
         3 & Stochastic model (4.3.2.2) & Does not work here: the leakage is not linear in the
             bits, $R^2 = 0.11$ against $0.31$ for a magnitude-based model. \\ \hline
