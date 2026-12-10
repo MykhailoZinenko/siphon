@@ -1,25 +1,30 @@
-# Разовые анализы
+# One-off analyses
 
-Здесь то, что не стало командой пакета, но **произвело числа, на которые
-ссылаются заметки**. Каждый скрипт запускается из корня проекта:
+Scripts that produced numbers reported in the thesis but never became package
+commands. They read captured traces from `siphon/data`, which is not part of
+this repository, so they need data captured first. Run them from the project
+root:
 
-    venv/bin/python siphon/analysis/<имя>.py
+    venv/bin/python siphon/analysis/<name>.py
 
-Скрипты с префиксом `deadend_` — **тупики**. Они здесь намеренно: каждый
-выглядел убедительно и каждый врал. Заголовок внутри объясняет, чем именно.
+| Script | What it establishes |
+|---|---|
+| `bias_joint.py` | Recovers the victim's bias blind, by making every probed index share one level offset per point. This is the script behind the headline weight and bias figures. |
+| `bias_attack.py` | Scores a victim's weight against a bias-swept campaign at a given bias. |
+| `bias_design.py` | Cost, coverage and identifiability of a swept-bias campaign before any board time. Reduces identifiability to counting connected components of a graph Laplacian over flashes. |
+| `bias_screen.py` | Picks bias levels that all compile to the same instruction sequence, so the constant's encoding cannot be confounded with its value. |
+| `bias_transfer.py` | Whether two flashes agree at equal accumulator value, with `--check-codegen` to refuse a confounded pair. |
+| `bias_premise_check.py` | Whether post-loop leakage is a function of `acc + b` alone. Two flashes, five minutes of board time, and it gates the whole swept-bias design. |
+| `window_need.py` | Whether the blind search window is needed for the bias search alone or for the weights too. Needs no traces: it works from the flashed set. |
+| `spread_attack.py` | Scores victim weights against the one-flash, many-indices campaign. |
+| `evaluate_neuron.py` | Runs the firmware's own forward arithmetic on the recovered neuron and compares behaviour rather than parameters. |
+| `figures_husky.py` | Generates four of the thesis figures from the campaign and attack traces rather than redrawing them by hand. |
+| `poi_profile_plot.py` | The signal-to-noise profile with the selected points marked. |
+| `bias_sensitivity_plot.py` | Why the bias moves the chosen point even where the signal-to-noise ratio favours another. |
+| `filler_codegen.py` | Whether a dense filler weight array moves the code at the post-loop attack points. |
+| `nonvolatile_keys.py` | Templates keyed on the accumulator rather than the product, which separates the bias and context confound from the requantisation. |
+| `layer2_selfcheck.py` | The valid self-check for layer 2, splitting traces inside each capture: 83 of 84. Leave-one-capture-out is invalid here, because the design makes each capture the only source of its own values. |
 
-| Скрипт | Заметка | Что подтверждает |
-|---|---|---|
-| `bootstrap_confidence.py` | 16 | 4 хрупкие ячейки из 60; x9/n5 верна в 10 из 30 профилей |
-| `bootstrap_by_campaign.py` | 16 | голосование чинит x3/n0, но не x9/n5 |
-| `deadend_dp_staircase.py` | 17 | свободные ступени приближают любую монотонную кривую |
-| `deadend_flatness_ftest.py` | 17 | F-тест: годен как диагностика, вырожден как оценщик |
-| `deadend_steps_vs_polynomial.py` | 17 | ложное допущение о гладкости `HW(acc)` |
-| `deadend_layer2_shared_poi.py` | 18 | коллизия точек на финальном аккумуляторе |
-| `layer2_selfcheck.py` | 18 | валидная самопроверка, 83/84 |
-| `layer2_selfcheck_INVALID.py` | 18 | как НЕ надо: LOO ломает покрытие шаблонов |
-| `layer2_attack.py` | 18 | текущие 5/6 |
-
-Что уже стало командой и потому здесь не лежит: матрица переноса
-(`siphon transfer`), восстановление слоя целиком (`siphon layer`),
-смещения и масштабы (`siphon activation`), крафт развёрток (`siphon/src/siphon/sweep.py`).
+Work that did become a command is not here: the transfer matrix
+(`siphon transfer`), whole-layer recovery (`siphon layer`), biases and scales
+(`siphon activation`) and sweep crafting (`siphon/src/siphon/sweep.py`).

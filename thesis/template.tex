@@ -2333,15 +2333,16 @@ included is everything needed to read the work, rebuild the firmware, run the
 test suite, and re-run the analysis once traces have been captured.
 
 \begin{verbatim}
-thesis/           LaTeX source, bibliography, figures, built PDF
-notes/            40 numbered working notes, in Russian
+README.md         layout, installation, firmware build, the two traps
+thesis/           LaTeX source, bibliography, the five figures, built PDF
 siphon/
   src/siphon/     the tool
     core/         traces, points of interest, templates, provenance,
                   methods; independent of device and target
     devices/      husky, and the archival cwlite
     targets/      husky_mnist, and the C header patcher
-  analysis/       one-off scripts behind individual figures and checks
+  analysis/       the one-off analyses behind reported numbers
+  legacy/         algorithms 1 to 3, kept runnable
   tests/          the test suite, 148 passing and 2 skipped
   configs/        one file per attacked column or experiment
   setups/         named device, target, method and window records
@@ -2350,16 +2351,18 @@ siphon/
                   implementation; the pristine parameter header and the
                   reference disassembly the codegen check compares against
     source/       the 10--6--1 network for the STM32F303
-  runs/           117 per-run records: configuration, log, report, results
-figures/          figures for both targets
-README.md         layout, installation, firmware build, the two traps
+    COPYING       GPLv3, for the vendored NewAE hardware layer
 \end{verbatim}
 
-Not included, and why: \texttt{siphon/data} holds the power traces, which are
-too large to submit and are not required to read the thesis or to run the test
-suite. The analysis commands that consume them will report that the data is
-absent. The vendored third-party firmware retained on the medium is limited to
-what the two builds actually compile.
+Not included, and why. \texttt{siphon/data} holds the power traces, which are
+too large to submit and are not needed to read the thesis or to run the test
+suite; the analysis commands that consume them report that the data is absent.
+\texttt{siphon/runs} holds the per-run records and is likewise local. The
+vendored third-party firmware retained here is limited to what the two builds
+actually compile. The working notes kept during the project, the one-off
+exploration scripts and the figures the thesis does not cite are also not
+included: they are working material rather than results, and several of the
+uncited figures have no surviving script that would regenerate them.
 
 
 \end{document}

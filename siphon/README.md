@@ -59,7 +59,7 @@ src/siphon/     the attack
   ui.py         one presentation layer
   capture.py    device access; `execute` runs a plan, reflashing only on change
   extract.py    the four stages chained
-analysis/       one-off analyses behind numbers quoted in notes/, dead ends kept
+analysis/       one-off analyses behind reported numbers, see analysis/README.md
 legacy/         algorithms 1-3, still runnable
 configs/        one YAML per attacked column
 runs/           per-run config snapshot, log, report.md, results.json

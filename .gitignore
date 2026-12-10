@@ -98,3 +98,19 @@ cvp/
 # make-generated dependency files, regenerated on every firmware build
 .dep/
 *.o.d
+
+# one-shot drafting and exploration scripts, dead-end analyses, superseded
+# attempts, and uncited figures: kept locally, not published
+scripts/
+figures/
+siphon/analysis/deadend_*.py
+siphon/analysis/layer2_selfcheck_INVALID.py
+siphon/analysis/bootstrap_by_campaign.py
+siphon/analysis/bootstrap_confidence.py
+siphon/analysis/layer2_attack.py
+thesis/CHANGELOG.md
+thesis/Example.pdf
+
+# working notes and running status log: kept locally, not published
+notes/
+NEXT.md
