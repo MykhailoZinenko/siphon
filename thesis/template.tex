@@ -933,7 +933,165 @@ against.
 \chapter*{Resume}
 \addcontentsline{toc}{chapter}{Resume}
 \vspace{2em}
-Každá práca odovzdaná v anglickom jazyku musí obsahovať resumé v slovenskom jazyku v rozsahu spravidla 10 percent rozsahu záverečnej práce. Resumé je v práci uvedené ako posledná časť dokumentu.
+\section*{Problém}
+
+Kvantizovaná neurónová sieť nasadená na mikrokontroléri je obchodné tajomstvo,
+ktoré sa pri každej inferencii prejaví v odbere prúdu zariadenia. Otázka, na
+ktorú táto práca odpovedá, nie je, či diferenciálna analýza odberu na sieti
+funguje; to je známe. Otázkou je, či šablónový útok dokáže získať
+\emph{dosť} na to, aby sa z toho dala zložiť funkčná sieť, a za akú cenu
+v predpokladoch o útočníkovi.
+
+Rozdiel medzi kryptografickým kľúčom a váhami siete je pritom podstatný. Kľúč
+je na každom zariadení iný, váhy sú na každom vyrobenom kuse toho istého
+produktu rovnaké. Útočník si teda môže kúpiť vlastný kus, profilovať naň a
+získané šablóny použiť proti cudziemu zariadeniu. Práve túto vlastnosť práca
+skúma a kvantifikuje.
+
+\section*{Metóda}
+
+Implementované sú všetky štyri algoritmy zo sekcie 4.3 učebnice, aby bolo
+porovnanie medzi metódami a nie medzi meracími zostavami. Neprofilovaná
+diferenciálna analýza (4.3.1) funguje, ale iba s modelom Hammingovej váhy:
+identitný model degeneruje, pretože každá hypotéza je skalárnym násobkom toho
+istého vektora a Pearsonova korelácia je invariantná voči škálovaniu, takže
+všetkých 14 kandidátov dostane totožné skóre. Profilovaná analýza (4.3.2.1)
+uspeje na 22 stopách. Stochastický model (4.3.2.2) na tomto cieli nefunguje a
+dôvod je zmeraný, nie predpokladaný: únik nie je lineárny v bitoch,
+$R^2 = 0{,}11$ proti $0{,}31$ pre model založený na magnitúde. Práca preto
+stojí na šablónach (4.3.2.3), ktoré oddelia hypotézy, čo korelácia oddeliť
+nedokáže: pre kladné $v$ platí $HW(2v) = HW(v)$, takže váha a jej dvojnásobok
+korelujú presne na hodnote $1{,}0000$.
+
+Celá architektúra nástroja stojí na jedinom vzťahu, ktorý majú oba ciele
+spoločný: hodnota v akumulátore je $\text{tajomstvo} \cdot x + \text{zvyšok}$,
+kde $x$ je známe a zvyšok je konštantný v $x$. Metódy sa líšia iba tým, či so
+zvyškom zaobchádzajú ako so známou hodnotou, ako s odhadovaným parametrom,
+alebo ako s časťou hypotézy. Posun od jednej získanej váhy k šiestim bol presne
+takýmto preznačením zvyšku.
+
+\section*{Prvý cieľ: celá sieť}
+
+Prvým cieľom je sieť 10--6--1 s osembitovými váhami na mikrokontroléri
+STM32F303. Získaných je všetkých 60 váh prvej vrstvy aj všetkých 6 váh druhej
+vrstvy. Zo šiestich posunov prvej vrstvy sú štyri presné a dva sa mýlia o
+jednotku, čo stále dáva správnu aktiváciu na 97 až 100 percentách stôp.
+Zložená sieť sa zhoduje s originálnym rozhodnutím na 99,98 percentách z 50 000
+náhodných vstupov.
+
+Toto číslo si však vyžaduje výhradu, ktorú práca uvádza spolu s ním: cieľová
+sieť je takmer degenerovaná, 91 percent aktivácií je nasýtených na nule alebo
+na siedmičke a v 400 000 náhodných vstupoch nie je ani jeden, pri ktorom by
+všetkých šesť neurónov pracovalo v lineárnej oblasti. Naša chyba sa prejavuje
+práve v blízkosti prahov aktivácie. Sieť, ktorá svoju skrytú vrstvu skutočne
+využíva, by sa pri prahoch nachádzala podstatne častejšie.
+
+Dôležitejšie než samotné čísla je, že šablóny sa prenášajú medzi vstupnými
+stĺpcami bez nákladu. Krížové profilovanie cez tri stĺpce dáva 6 zo 6 vo
+všetkých deviatich kombináciách, takže jedna vrstva stojí jednu profilovaciu
+kampaň a nie jednu kampaň na stĺpec.
+
+\section*{Druhý cieľ: neurón MNIST}
+
+Druhým cieľom je jediný plne prepojený neurón s 784 osembitovými váhami na
+mikrokontroléri SAM4S. Tu kompilátor spája násobenie a sčítanie do jedinej
+inštrukcie \texttt{smlabb}, takže súčin $w \cdot x$ nikdy neexistuje ako
+hodnota v registri ani v pamäti. Čokoľvek, čo je indexované súčinom, teda nemá
+kde unikať a zostávajú šablóny nad súčtom.
+
+Z kampane, ktorá nepoužíva ani váhy, ani vstupný obraz obete, je presne
+získaných 732 zo 784 váh, teda 93,4 percenta. Správanie získaného neurónu
+zodpovedá originálu na 97,45 percentách náhodných vstupov. Táto kampaň však
+predpokladá štyri konštanty obete: jej posun, dve konštanty prekvantovania a
+nulový bod výstupu.
+
+\section*{Slepé získanie posunu}
+
+Posledným výsledkom práce je odstránenie posunu z toho zoznamu. Ak sa posun
+počas profilovania systematicky mení a hypotézou sa stane pár (váha, posun),
+posun obete sa dá získať slepo. Kľúčom k identifikovateľnosti je, že atakujúce
+stopy pochádzajú z jedinej prošivky obete, takže na bod existuje jediný posun
+úrovne spoločný pre všetkých 784 opytovaných indexov. Posun na index je
+pohltiteľný a je zmerane neidentifikovateľný; spoločný posun nie je.
+
+Posun obete vychádza presne, na prvom mieste z 33 533 kandidátov, a váh je
+presne získaných 757 zo 784, teda 96,6 percenta, čo prevzorkovanie drží na 93
+až 94 percentách. Tento výsledok teda prekonáva predchádzajúcich 93,4 percenta
+a pritom predpokladá o jednu konštantu menej.
+
+Cena sa platí v počte prošiviek. Šírka slepého prehľadávania je
+$R = 128(F - \max|q|)$ pre $F$ prošiviek, čo reprodukuje všetkých päť
+zmeraných mriežok s odchýlkou do štyroch kandidátov. Každá prošivka teda kúpi
+$\pm128$ rozsahu. Tvrdenie, že posun už nie je potrebný, by bolo príliš silné:
+posun sa z predpokladu ``známy presne'' zmenil na ``známy s presnosťou
+$\pm16\,766$'' a zvyšok sa dokupuje lineárne, nie však do celej šírky
+32-bitového rozsahu. Rovnaké okno navyše potrebujú aj váhy, nie iba
+prehľadávanie posunu, čo bolo overené výpočtom nad množinou naprogramovaných
+hodnôt bez použitia stôp.
+
+\section*{Body záujmu}
+
+Výber bodov záujmu, teda vzoriek v stope, na ktorých sa šablóny stavajú, sa
+ukázal ako najkrehkejšia časť celého postupu a stál dve nesprávne zapísané
+tvrdenia. Dve zistenia sú pritom prenositeľné aj mimo tejto práce.
+
+Prvé: jeden bod záujmu nie je jedna váha. Horúce miesto nuluje \emph{vstupy},
+nie váhy, a zostávajúci vstup načítava každý neurón, takže na neurón existuje
+jeden bod úniku. Globálne maximum odstupu signálu od šumu teda patrí tomu
+neurónu, ktorý uniká najsilnejšie, a nie tomu, ktorý sme chceli atakovať. Body
+sa preto musia priraďovať v poradí vykonávania, pretože cyklus vo firmvéri ide
+po neurónoch a časové poradie je poradím neurónov. Priradenie podľa veľkosti
+odstupu signálu od šumu stojí dve váhy zo šiestich.
+
+Druhé: body sa majú hľadať odstupom signálu od šumu nad známou hodnotou $v$ a
+nikdy nie modelom úniku. Počas profilovania je $v$ známe presne, takže model
+nie je potrebný, a model sa dá oklamať. Keďže $HW(2x) = HW(x)$, profil
+založený na korelácii s Hammingovou váhou nedokázal odlíšiť neurón s hodnotou
+3 od neurónu s hodnotou 6 a dva neuróny zo šiestich mali svoje maximum na
+vzorke suseda. Po oprave tohto hľadania sa prvá vrstva získa 60 zo 60 z jednej
+kampane a na všetkých šiestich prevzorkovaniach, pričom nestabilných buniek je
+nula tam, kde ich predtým boli štyri. Skôr zaznamenaný výsledok ``59 zo 60
+plus hlasovanie'' bol teda artefaktom chybného hľadania bodov, nie vlastnosťou
+úniku.
+
+\section*{Reprodukovateľnosť}
+
+Päť najdrahších chýb tohto projektu bolo tou istou chybou: stopy skórované
+proti stavu, v ktorom neboli zosnímané. Taká chyba vyprodukuje vierohodnú
+tabuľku a žiadne varovanie. Nástroj preto zapisuje ku každému záznamu stôp
+odtlačok, ktorý nesie názov zostavy, zariadenie, cieľ, haš hlavičky
+s parametrami, verziu nástrojovej sady, počet vzoriek a posun okna. Skórovanie
+nesúhlasný odtlačok odmieta, nie iba oznamuje. Dokončenú kampaň sa dá navyše
+auditovať dodatočne: pre každú naprogramovanú hodnotu sa na pracovnej kópii
+prepočíta, aký haš mala hlavička mať, takže sa overí, že každý záznam bol
+zosnímaný s tou váhou, ktorú jeho odtlačok tvrdí.
+
+Súčasťou nástroja je sada 148 testov, ktoré nepotrebujú ani hardvér, ani
+zosnímané stopy. Jeden z nich je samotným tvrdením o prenositeľnosti: rozoberá
+syntaktický strom každého modulu nezávislej vrstvy a overuje, že žiadny
+neimportuje z vrstvy zariadení ani z vrstvy cieľov. Práve to robí tvrdenie
+o prenose z jedného cieľa na druhý kontrolovateľným, a nie iba vysloveným.
+
+\section*{Obmedzenia}
+
+Práca uvádza svoje obmedzenia ako výsledky, pretože niekoľko z nich stálo
+viac času než ktorékoľvek jednotlivé meranie.
+
+Profilovanie aj útok prebehli na tom istom fyzickom čipe. Prenos medzi fyzicky
+odlišnými zariadeniami nebol vyhodnotený, takže každé uvedené číslo je horná
+hranica. Tri chyby vo vlastnom skórovaní zhoršovali výsledky metódy a každá
+z nich vyprodukovala vierohodne znejúci negatívny výsledok; preto sa každá
+uvádzaná hodnota pred zverejnením kontroluje prevzorkovaním a miesta, kde to
+nebolo urobené, sú označené. Všetky stopy boli 21. novembra zmazané, takže
+žiadne skôr zaznamenané číslo sa už nedá prepočítať z originálnych dát a
+uvádza sa ako zaznamenané meranie.
+
+\section*{Záver}
+
+Šablónový útok dokáže ukradnúť kvantizovanú neurónovú sieť. Na menšej sieti sa
+získa celá sieť a jej rozhodnutia, na neuróne s 784 váhami 96,6 percenta váh
+spolu s posunom. Obrana sa teda nemôže spoliehať na tajnosť váh ani na tajnosť
+posunu; spoliehať sa musí na protiopatrenia proti samotnému úniku.
 
 
 
@@ -1800,69 +1958,404 @@ No AI-generated content is used in the scientific part of this thesis.
 \setcounter{page}{1}
 
 \chapter{Supplementary Material}
-% Include any supplementary materials as required
-% This may include:
-% - Additional figures and tables
-% - Code listings
-% - Detailed experimental data
-% - User manuals
-% - Installation guides
-% - Technical specifications
-% - Extended results
 
+This appendix holds measurements that the Results section states as
+conclusions but does not tabulate, and the negative controls that license
+them. Every number was produced by the analysis code from captured traces and
+is reproducible from the records in \texttt{siphon/runs} on the data described
+in Appendix~\ref{app:media}.
 
-[Include supplementary materials here such as:
-- Extended experimental results
-- Additional technical diagrams
-- Complete code listings
-- User documentation
-- Installation and setup guides
-- Technical specifications
-- Raw data tables]
+\section*{Which distinguisher survives a quantized layer}
 
-
-
-% Additional appendices as needed can be added like:
-\chapter{Technical Documentation}
-[Additional technical documentation, API references, configuration files, etc.]
-\renewcommand{\thepage}{B-\arabic{page}}
-\setcounter{page}{1}
-
-
-
-
-\chapter{User Guide}
-[If applicable, include user guides, installation instructions, or operation manuals]
-\renewcommand{\thepage}{C-\arabic{page}}
-\setcounter{page}{1}
-
-
-
-
-\chapter{Work plan}
+All four algorithms of the textbook's section 4.3 were implemented against the
+same target, so the comparison is between methods rather than between
+measurement setups.
 
 \begin{table}[h]
     \centering
-    \begin{tabular}{|c|p{10cm}|}
+    \begin{tabular}{|c|L{4.6cm}|L{6.2cm}|}
         \hline
-        \textbf{Week} & \textbf{Planned activities} \\ \hline
-        1 & Step description \\ \hline
-        2 & .... \\ \hline
+        \textbf{\#} & \textbf{Method} & \textbf{Outcome on a quantized layer} \\ \hline
+        1 & Non-profiled DPA (4.3.1) & Works under a Hamming-weight model. The
+            identity model degenerates: every hypothesis is a scalar multiple
+            of one vector and Pearson correlation is scale invariant, so all
+            14 candidates score identically to $4.4\times10^{-16}$. \\ \hline
+        2 & Profiled DPA (4.3.2.1) & Works, 22 traces. \\ \hline
+        3 & Stochastic model (4.3.2.2) & Does not work here, and the reason is
+            measured rather than assumed: the leakage is not linear in the
+            bits, $R^2 = 0.11$ against $0.31$ for a magnitude-based model. \\ \hline
+        4 & Templates (4.3.2.3) & The method used throughout. Separates
+            hypotheses that correlation cannot, because $HW(2v) = HW(v)$ for
+            positive $v$ puts a weight and its double at correlation
+            $1.0000$. \\ \hline
     \end{tabular}
-    \caption{Work plan for the project}
-    \label{tab:work-plan}
+    \caption{The four distinguishers on the same target}
+    \label{tab:appendix-methods}
 \end{table}
 
-Comments here!
+\section*{Points per neuron, signed 8-bit weights}
 
+More points per neuron, not more traces, is what carried the int8 target. Past
+five the extra points reach into a neighbouring neuron's window.
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{|r|r|r|}
+        \hline
+        \textbf{Points} & \textbf{Victim's own neighbours} & \textbf{Neighbours zeroed} \\ \hline
+        1 & 2/6 & -- \\ \hline
+        3 & 5/6 & 4/6 \\ \hline
+        5 & 6/6 & 6/6, not surviving resampling \\ \hline
+        7 & 5/6 & -- \\ \hline
+    \end{tabular}
+    \caption{Weights recovered against the number of points of interest}
+    \label{tab:appendix-points}
+\end{table}
+
+\section*{The swept-bias campaign across stimulus ranges}
+
+The stimulus range and the blind search range trade against each other,
+contrary to what the pre-flight analysis predicted. The grid is the campaign's
+contiguous accumulator coverage shrunk at both ends by $128\max|q|$, so a wider
+stimulus leaves fewer biases fully covered.
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{|r|r|r|L{3.4cm}|L{3.0cm}|}
+        \hline
+        $|q|\le$ & \textbf{Candidates} & \textbf{Range} & \textbf{Weights exact of 784} & \textbf{Resampled} \\ \hline
+        15 & 33\,533 & $\pm16\,766$ & 753 (96.0\%) & 93.1, 92.5, 92.7\% \\ \hline
+        31 & 29\,437 & $\pm14\,724$ & 725 (92.5\%) & not run \\ \hline
+        63 & 21\,245 & $\pm10\,622$ & 726 (92.6\%) & not run \\ \hline
+        127 & 4\,861 & $\pm2\,430$ & 723 (92.2\%) & 92.2, 92.2, 92.1\% \\ \hline
+    \end{tabular}
+    \caption{The 146-flash swept-bias campaign. The bias is recovered exactly,
+    ranked first, in every row.}
+    \label{tab:appendix-qmax}
+\end{table}
+
+\section*{Negative controls}
+
+Each control deletes the right answer from the search and checks that the
+estimator collapses. The project has one recorded case of an estimator that
+answered a truthless grid with a \emph{larger} margin than the true one, so
+these are reported rather than assumed.
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{|L{4.4cm}|L{3.4cm}|L{4.4cm}|}
+        \hline
+        \textbf{Estimator} & \textbf{Margin, truth present} & \textbf{Truth blanked $\pm20$} \\ \hline
+        Swept bias, 18 flashes & 6.26 sd & 0.03 sd, winner 31 away, 7 of 48 weights \\ \hline
+        Swept bias, 146 flashes, $|q|\le15$ & 6.23 sd & 0.19 sd, winner 10\,298 away, 0 of 48 weights \\ \hline
+        Swept bias, 146 flashes, $|q|\le127$ & 6.22 sd & 0.05 sd, winner 56 away, 4 of 48 weights \\ \hline
+        Accumulator-offset fit on the product campaign & not applicable & \emph{larger} margin than the truth, 0 of 20 correct \\ \hline
+    \end{tabular}
+    \caption{Negative controls, including the one that failed}
+    \label{tab:appendix-controls}
+\end{table}
+
+\section*{What one point of interest costs}
+
+An ablation on 40 indices of the product campaign, which establishes that the
+high signal-to-noise samples are not the ones carrying the weight.
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{|L{7.2cm}|r|}
+        \hline
+        \textbf{Point set} & \textbf{Exact of 40} \\ \hline
+        12 points, the working set & 33 \\ \hline
+        The 10 low-SNR points alone & 32 \\ \hline
+        The 2 high-SNR points alone (SNR 250 and 110) & 6 \\ \hline
+        12 points packed inside the strong window & 8 \\ \hline
+        12 arbitrary far samples, negative control & 0 \\ \hline
+    \end{tabular}
+    \caption{The magnitude is carried by weak graded samples, not by the
+    two-level requantisation branch}
+    \label{tab:appendix-ablation}
+\end{table}
+
+
+\chapter{Technical Documentation}
+\renewcommand{\thepage}{B-\arabic{page}}
+\setcounter{page}{1}
+
+\section*{Two axes and one seam}
+
+The tool is organised around a single relation shared by both targets,
+
+\[ \text{value} = \text{secret} \cdot x + \text{rest}, \]
+
+with $x$ known and \emph{rest} constant in $x$. On the 10--6--1 network
+\emph{rest} is the neuron's bias; on the MNIST neuron it is the partial sum of
+the other 783 products. Targets differ in where the leaking points sit and how
+large \emph{rest} is. Methods differ only in whether they treat \emph{rest} as
+known, as a fitted nuisance, or as part of the hypothesis. The step from one
+weight recovered to six was exactly a relabelling of \emph{rest} from
+``assumed zero'' to ``part of the hypothesis''.
+
+\section*{Layers}
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{|L{3.4cm}|L{9.0cm}|}
+        \hline
+        \textbf{Layer} & \textbf{Responsibility} \\ \hline
+        \texttt{core/} & Traces, points of interest, templates, leakage models,
+            the shared vocabulary, provenance, and the method implementations.
+            Knows nothing about any particular device or network. \\ \hline
+        \texttt{devices/} & Scope setup, programming, one captured trace.
+            \texttt{husky} and the archival \texttt{cwlite}. \\ \hline
+        \texttt{targets/} & What the device computes and where that leaks:
+            firmware build and patching, the probe protocol, the recoverable
+            units, the leak regions. \\ \hline
+        CLI and orchestration & \texttt{cli.py} plus the per-stage drivers. \\ \hline
+        \texttt{analysis/} & One-off scripts behind individual figures and
+            checks, kept for provenance rather than as library code. \\ \hline
+    \end{tabular}
+    \caption{The layers of \texttt{siphon}}
+    \label{tab:appendix-layers}
+\end{table}
+
+The import boundary is the claim, so it is enforced rather than documented:
+\texttt{tests/test\_architecture.py} parses the abstract syntax tree of every
+module under \texttt{core/} and asserts that none imports from
+\texttt{devices/} or \texttt{targets/}, and that the string
+\texttt{chipwhisperer} appears nowhere in \texttt{core/}. This is what makes
+the portability claim checkable: moving from ChipWhisperer-Lite with an
+STM32F303 and a 10--6--1 network to ChipWhisperer-Husky with a SAM4S and a
+784-input neuron required new code in \texttt{devices/} and \texttt{targets/}
+and no change in \texttt{core/}.
+
+Each layer registers its implementations by name, so \texttt{siphon setup}
+lists what exists and no list of devices or targets is hardcoded anywhere.
+
+\section*{Provenance}
+
+Five of this project's worst errors were the same mistake: traces scored
+against a state they were not captured under, which produces a plausible table
+and no warning. The guard is a stamp written beside every capture recording the
+setup name, device, target, a hash of the parameter header, the toolchain
+version, the sample count and the window offset. Scoring compares the stamp
+against the current state and refuses on a mismatch, with an explicit override
+for deliberate cross-model work. A finished campaign is also auditable after
+the fact: \texttt{target.expected\_digest} recomputes on a scratch copy what the
+parameter header should have hashed to for a given flash, so every capture can
+be checked against the weight its stamp claims.
+
+Two further guards exist because each was learned from a failure. The parameter
+header carries a lock file naming the process holding it, and reading the live
+header is refused while that lock is held, because a test writing to the header
+in the one-second window between a campaign's patch and its build would be
+compiled into that flash. And a capture refuses to write into a trace
+directory that already exists.
+
+\section*{Run knobs are flags, not configuration}
+
+Trace counts, point counts and units are command-line flags rather than fields
+in a setup file. Sweeping them is how the five-points-per-neuron and
+500-traces-per-flash settings were found, and in a file every sweep is a file
+edit. The setup holds only what must be stamped for provenance.
+
+
+\chapter{User Guide}
+\renewcommand{\thepage}{C-\arabic{page}}
+\setcounter{page}{1}
+
+\section*{Installing}
+
+Python 3.11 with a virtual environment, then an editable install of the
+package. The \texttt{hardware} extra pulls in the ChipWhisperer library and is
+needed only for the commands that touch a board.
+
+\begin{verbatim}
+python3.11 -m venv venv
+venv/bin/pip install -e siphon[hardware]
+venv/bin/python -m pytest siphon/tests -q
+\end{verbatim}
+
+The test suite needs no hardware and no captured traces. Two tests skip when
+the trace sets they would check against are absent, which is the expected state
+of a fresh clone: the trace directories are not published.
+
+\section*{Firmware}
+
+Both firmwares are built by \texttt{make} from the vendored ChipWhisperer
+SimpleSerial skeleton.
+
+\begin{verbatim}
+cd siphon/firmware/husky  && make PLATFORM=CWHUSKY      # MNIST neuron, SAM4S
+cd siphon/firmware/source && make PLATFORM=CWLITEARM CRYPTO_TARGET=NONE
+\end{verbatim}
+
+Two traps cost real time here and are both checked by \texttt{siphon doctor}.
+Homebrew's \texttt{arm-none-eabi-gcc} compiles but ships no C library headers,
+so \texttt{\#include <stdint.h>} fails; Arm's official toolchain is required.
+And programming the SAM4S writes and verifies the image but does not set the
+boot-from-flash bit, so the target resets into its ROM bootloader. The symptom
+is a capture timing out with no serial reply and a trigger count of zero, and
+the fix is to cycle the target power after flashing.
+
+\section*{Setups}
+
+A setup is a named record of device, target, attack method, trace root and
+capture window. It is stamped into every capture directory, so it is a
+provenance record rather than a convenience. One setup is active at a time and
+any command can override it.
+
+\begin{verbatim}
+venv/bin/siphon show setups          # what exists, and which is active
+venv/bin/siphon use mnist            # switch the active setup
+venv/bin/siphon show status          # device, target, method, trace root
+venv/bin/siphon doctor               # toolchain, codegen, scope, known answers
+\end{verbatim}
+
+\section*{Commands}
+
+\texttt{venv/bin/siphon -{}-help} lists every command with its options. The
+division that matters is that the \texttt{capture} commands drive the board and
+everything else reads from disk.
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{|L{4.0cm}|L{8.4cm}|}
+        \hline
+        \textbf{Command} & \textbf{What it does} \\ \hline
+        \multicolumn{2}{|l|}{\emph{Touches the board}} \\ \hline
+        \texttt{capture profile} & Profiling campaign: one flash per weight
+            value, traces at each. \\ \hline
+        \texttt{capture attack} & Attack sets from one flash, probing each
+            unit in turn. \\ \hline
+        \texttt{capture spread} & One flash, many probed indices, which removes
+            the weight-versus-flash confound. \\ \hline
+        \texttt{capture bias} & Swept-bias campaign, for recovering the bias
+            together with the weight. \\ \hline
+        \texttt{doctor} & Readiness: toolchain, codegen against the reference
+            disassembly, scope, the target's known answers, and that the
+            parameter header matches its pristine copy. \\ \hline
+        \multicolumn{2}{|l|}{\emph{Reads from disk}} \\ \hline
+        \texttt{run} & Recover the attacked units from captured traces. \\ \hline
+        \texttt{check} & Confirm every flash matches the weight its stamp
+            claims. \\ \hline
+        \texttt{status}, \texttt{show} & What data exists and under what setup. \\ \hline
+        \texttt{layer}, \texttt{layer2}, \texttt{activation}, \texttt{joint},
+            \texttt{transfer}, \texttt{pois} & The per-stage recoveries and
+            diagnostics for the 10--6--1 target. \\ \hline
+        \texttt{extract} & The whole network end to end, capturing what is
+            missing and reusing what is not. \\ \hline
+    \end{tabular}
+    \caption{The commands, grouped by whether they need hardware}
+    \label{tab:appendix-commands}
+\end{table}
+
+\section*{Reproducing a recovery}
+
+With a board attached and a campaign already captured, recovering one unit is a
+single command. The flags shown are the settings the Results section reports,
+and they are flags precisely so that they can be swept.
+
+\begin{verbatim}
+venv/bin/siphon run --units 0 --points 12 --traces 300 --setup mnist-postloop
+venv/bin/siphon check --units 0 --setup mnist-postloop
+\end{verbatim}
+
+Each run writes a directory under \texttt{siphon/runs} holding a snapshot of
+the configuration, the log, a readable report and the machine-readable results,
+so that one folder is the whole record of what was run and what was found.
+
+
+\chapter{Work plan}
 \renewcommand{\thepage}{D-\arabic{page}}
 \setcounter{page}{1}
 
+The table below is reconstructed from the dated record rather than from a plan
+written in advance: the 117 run directories under \texttt{siphon/runs}, the
+capture stamps, and the numbered notes. It therefore describes what happened,
+including the two phases that exist only because an earlier result turned out
+to be wrong when it was measured properly.
+
+\begin{table}[h]
+    \centering
+    \begin{tabular}{|L{2.2cm}|L{10.2cm}|}
+        \hline
+        \textbf{Period} & \textbf{Activity} \\ \hline
+        August & Bring-up on ChipWhisperer-Lite with the previous student's
+            10--6--1 network. Algorithms 1 and 2 implemented and measured; the
+            identity leakage model shown to degenerate. 54 run records. \\ \hline
+        September & Algorithm 3, the stochastic model, and the measurement of
+            why it fails on this target. Algorithm 4, templates. Transfer
+            between input columns established at no cost. \\ \hline
+        October & Layer 1 complete, then layer 2. Bias and requantisation.
+            The whole network recovered and scored against the original. The
+            points-of-interest search found to be fragile and then fixed, which
+            retracted the earlier ``59 of 60 plus voting'' result in favour of
+            60 of 60 from one campaign. Signed 8-bit weights. 49 run
+            records. \\ \hline
+        November & Second target: one MNIST neuron with 784 weights on
+            ChipWhisperer-Husky. First recovery, then three scoring bugs found
+            that had each made the method look worse than it is. All trace data
+            was deleted on 21 November and re-captured. The one-flash
+            many-indices campaign. \\ \hline
+        December & The swept-bias campaign: pre-flight identifiability
+            analysis, an 18-flash pilot that found two faults each of which
+            would have produced a silent wrong answer, then the victim's bias
+            recovered blind. Attack sets re-captured at 300 traces, which
+            lifted the weight count from 84.7\% to 96.6\%. The 146-flash wide
+            tiling. Thesis writing. \\ \hline
+    \end{tabular}
+    \caption{Work as recorded, August to December 2026}
+    \label{tab:work-plan}
+\end{table}
+
+Two things in that table are worth stating plainly, because they consumed more
+time than any single measurement. The first is that several confident results
+had to be withdrawn after being measured a second time, and the discipline of
+bootstrap resampling every figure before reporting it came from that
+experience, not from foresight. The second is the data loss in November: no
+number recorded before it can be recomputed from original traces, so the
+figures from the first target stand as recorded measurements rather than as
+quantities reproducible on demand.
 
 
 \chapter{Content of the Electronic Media}
+\label{app:media}
 \renewcommand{\thepage}{E-\arabic{page}}
 \setcounter{page}{1}
+
+The submitted medium carries the repository without the captured traces. The
+trace sets run to tens of gigabytes and are deliberately excluded; what is
+included is everything needed to read the work, rebuild the firmware, run the
+test suite, and re-run the analysis once traces have been captured.
+
+\begin{verbatim}
+thesis/           LaTeX source, bibliography, figures, built PDF
+notes/            40 numbered working notes, in Russian
+siphon/
+  src/siphon/     the tool
+    core/         traces, points of interest, templates, provenance,
+                  methods; independent of device and target
+    devices/      husky, and the archival cwlite
+    targets/      husky_mnist, and the C header patcher
+  analysis/       one-off scripts behind individual figures and checks
+  tests/          the test suite, 148 passing and 2 skipped
+  configs/        one file per attacked column or experiment
+  setups/         named device, target, method and window records
+  firmware/
+    husky/        MNIST neuron for the SAM4S, adapted from the reference
+                  implementation; the pristine parameter header and the
+                  reference disassembly the codegen check compares against
+    source/       the 10--6--1 network for the STM32F303
+  runs/           117 per-run records: configuration, log, report, results
+figures/          figures for both targets
+README.md         layout, installation, firmware build, the two traps
+\end{verbatim}
+
+Not included, and why: \texttt{siphon/data} holds the power traces, which are
+too large to submit and are not required to read the thesis or to run the test
+suite. The analysis commands that consume them will report that the data is
+absent. The vendored third-party firmware retained on the medium is limited to
+what the two builds actually compile.
 
 
 \end{document}
