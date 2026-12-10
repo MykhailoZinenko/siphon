@@ -94,3 +94,7 @@ thesis/_overleaf_upload_main/
 # supervisor message drafts and personal correspondence - not for the public repo
 supervisor-update.md
 cvp/
+
+# make-generated dependency files, regenerated on every firmware build
+.dep/
+*.o.d
