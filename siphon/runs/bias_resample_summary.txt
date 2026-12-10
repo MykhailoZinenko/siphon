@@ -1,0 +1,14 @@
+# Attack-trace resamples of the blind-bias recovery, 2026-12-10
+# bias_joint.py --data siphon/data/session2 --tag <densefill|wide> --indices 24 --qmax <15|127> --resample <seed> --score-all
+# Each run redraws every probed index's attack traces within stimulus value. Bias recovered exact (-82631) in all nine.
+densefill_q15_s1   736/784 exact (93.9%), 740 within +-2, mean |error| 1.578, max 80
+densefill_q15_s2   738/784 exact (94.1%), 743 within +-2, mean |error| 1.430, max 80
+densefill_q15_s3   733/784 exact (93.5%), 737 within +-2, mean |error| 1.372, max 80
+wide_q15_s1        733/784 exact (93.5%), 736 within +-2, mean |error| 2.161, max 121
+wide_q15_s2        729/784 exact (93.0%), 733 within +-2, mean |error| 1.889, max 67
+wide_q15_s3        731/784 exact (93.2%), 733 within +-2, mean |error| 2.112, max 121
+wide_q127_s1       723/784 exact (92.2%), 741 within +-2, mean |error| 1.483, max 114
+wide_q127_s2       722/784 exact (92.1%), 743 within +-2, mean |error| 1.718, max 128
+wide_q127_s3       723/784 exact (92.2%), 742 within +-2, mean |error| 2.143, max 152
+wide_q31_base      725/784 exact (92.5%), 739 within +-2, mean |error| 1.712, max 92
+wide_q63_base      726/784 exact (92.6%), 747 within +-2, mean |error| 0.835, max 92

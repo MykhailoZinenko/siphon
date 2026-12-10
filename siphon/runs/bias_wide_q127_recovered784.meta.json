@@ -1,0 +1,43 @@
+{
+ "campaign": [
+  "wide"
+ ],
+ "data": "siphon/data/session2",
+ "points": [
+  28476,
+  28480,
+  28492,
+  28496,
+  28512,
+  28516
+ ],
+ "qmax": 127,
+ "resample_seed": 0,
+ "attack_traces_max_per_index": 1000,
+ "stimulus_values": [
+  -127,
+  -63,
+  -31,
+  -15,
+  -7,
+  -3,
+  -1,
+  1,
+  3,
+  7,
+  15,
+  31,
+  63,
+  127
+ ],
+ "bias_grid_candidates": 4861,
+ "bias_grid_range": [
+  -84991,
+  -80131
+ ],
+ "recovered_bias": -82631,
+ "victim_bias": -82631,
+ "margin_sd": 5.422559379190891,
+ "indices_scored": 784,
+ "exact": 723
+}

@@ -1774,9 +1774,9 @@ only value with templates, and with zero excluded it returns a wrong offset
 with a \emph{larger} margin, so the margin is no check. The campaign must
 therefore cover $w\cdot q + b$ by construction, which means sweeping the bias
 during profiling, as on target~A. Doing so on target~B recovers the victim's
-bias blind and exactly, ranked first in every one of the 29 configurations
-tried, spanning three campaigns, three index subsets, four stimulus ranges and
-nine resamplings of the attack traces. What makes it identifiable is
+bias blind and exactly, ranked first in every configuration
+run, spanning three campaigns, three index subsets, four stimulus ranges and
+three resamplings of the attack traces at each of the three tested sizes. What makes it identifiable is
 that the attack traces come from one victim flash, so a single level offset per
 point is shared by all 784 probed indices; a per-index offset is absorbable and
 is measured to be unidentifiable. The zero-weight hypothesis is excluded as
@@ -1788,9 +1788,9 @@ negative control the offset fit above fails.
 Two campaign sizes bound what the sweep costs. An 18-flash campaign recovers
 the bias from a grid of 765 candidates, $\pm382$ around the truth, and 757 of
 784 weights exactly, 96.6\% with a 95\% Wilson interval of 95.0 to 97.6, holding at
-93.4 to 94.0\% under resampling. A 146-flash campaign of ten hours widens the
+93.5 to 94.1\% under resampling. A 146-flash campaign of ten hours widens the
 blind grid to 33\,533 candidates, $\pm16\,766$, and still returns the bias
-first, at 96.0\% of weights and 92.5 to 93.1\% resampled. So the swept
+first, at 96.0\% of weights and 93.0 to 93.5\% resampled. So the swept
 campaign does not trade weight precision for the assumption it removes: it
 matches the matched-bias product campaign's 93.4\% while assuming one constant
 fewer, and the choice between the two campaign
@@ -2046,10 +2046,10 @@ stimulus leaves fewer biases fully covered.
     \begin{tabular}{|r|r|r|L{3.4cm}|L{3.0cm}|}
         \hline
         $|q|\le$ & \textbf{Candidates} & \textbf{Range} & \textbf{Weights exact of 784} & \textbf{Resampled} \\ \hline
-        15 & 33\,533 & $\pm16\,766$ & 753 (96.0\%) & 93.1, 92.5, 92.7\% \\ \hline
+        15 & 33\,533 & $\pm16\,766$ & 753 (96.0\%) & 93.5, 93.0, 93.2\% \\ \hline
         31 & 29\,437 & $\pm14\,724$ & 725 (92.5\%) & not run \\ \hline
         63 & 21\,245 & $\pm10\,622$ & 726 (92.6\%) & not run \\ \hline
-        127 & 4\,861 & $\pm2\,430$ & 723 (92.2\%) & 92.2, 92.2, 92.1\% \\ \hline
+        127 & 4\,861 & $\pm2\,430$ & 723 (92.2\%) & 92.2, 92.1, 92.2\% \\ \hline
     \end{tabular}
     \caption{The 146-flash swept-bias campaign. The bias is recovered exactly,
     ranked first, in every row.}
