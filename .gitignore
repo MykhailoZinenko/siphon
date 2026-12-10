@@ -90,3 +90,7 @@ siphon/firmware/husky/objdir*/
 
 thesis/_overleaf_upload/
 thesis/_overleaf_upload_main/
+
+# supervisor message drafts and personal correspondence - not for the public repo
+supervisor-update.md
+cvp/
