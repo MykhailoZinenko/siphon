@@ -2449,6 +2449,13 @@ venv/bin/python siphon/analysis/bias_joint.py --data siphon/data/session2 \
 
 The first line is the 732-weight recovery and the second the 757-weight one.
 
+The stored index-0 profiling and attack traces were acquired before the original
+parameter header was edited, so their acquisition metadata carries the firmware
+digest of the earlier header. \texttt{siphon check} reports this as a mismatch
+(0 of 128 programming operations match the current header), and \texttt{siphon run}
+refuses the traces for the same reason. Adding \texttt{--force} to \texttt{siphon run}
+scores them anyway; the two analysis scripts above are not affected.
+
 Each run writes a directory under \texttt{siphon/runs} holding a snapshot of
 the configuration, the log, a readable report and the machine-readable results,
 so that one folder is the whole record of what was run and what was found.
