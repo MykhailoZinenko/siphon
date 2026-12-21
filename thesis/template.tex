@@ -403,7 +403,8 @@ any encryption.
 
 This thesis measures how far that attack goes. A small network and one neuron of a larger
 network were attacked on two different microcontrollers, and their internal
-numbers were recovered from power measurements alone. For the smaller network the
+numbers were recovered from power measurements, assuming that certain model parameters
+were already known. For the smaller network the
 recovered copy agrees with the original on 99.99\% of test inputs, though that
 network is simple enough that most of its internal units sit at their limits, so
 the figure flatters the result. For one neuron of a larger handwriting-recognition
@@ -1057,9 +1058,9 @@ neurons.
 \section*{Problém a model útočníka}
 
 Kvantizovaná neurónová sieť na mikrokontroléri je obchodné tajomstvo, ktoré sa pri
-každej inferencii prejaví v odbere prúdu. Práca sa pýta, či šablónový útok získa dosť
+každej inferencii prejaví v odbere prúdu. Práca skúma, či šablónový útok získa dosť
 na zloženie funkčného modelu a za aké predpoklady. Útočník vlastní klon, kus toho istého
-produktu, môže doň zapísať vlastné parametre (programovacia operácia) a od obete potrebuje stopy príkonu a niektoré jej konštanty (pozri Obmedzenia). Útočia sa dva ciele: sieť 10-6-1 na STM32F303 (cieľ A) a jeden neurón
+produktu, môže doň zapísať vlastné parametre (programovacia operácia) a od obete potrebuje stopy príkonu a niektoré jej konštanty (pozri Obmedzenia). Útočí sa na dva ciele: sieť 10-6-1 na STM32F303 (cieľ A) a jeden neurón
 MNIST so 784 osembitovými váhami na SAM4S (cieľ B).
 
 \section*{Metóda}
@@ -1083,7 +1084,7 @@ zhoda nadsadzuje výsledok.
 \section*{Výsledky na cieli B}
 
 Profilovanie jednou programovacou operáciou (jedno naprogramovanie 784 zvolených váh) získa presne 732 zo 784 váh, teda 93,4 percenta po rekalibrácii, čo je druhý prechod skórovania, ktorý označí útočné stopy odpoveďami prvého prechodu; okno sa ladilo na 40 zo 784 indexov. Po prevzorkovaní profilovacích akvizícií je to 655 až 677 (83,5 až 86,4 percenta).
-Preberá bias obete. Profilovanie so zametaným biasom ho získa
+Tento postup preberá bias obete. Profilovanie so zametaným biasom ho získa
 z meraní, na prvom mieste zo 765 kandidátov (\(\pm\)382), a presných je 757 váh, teda 96,6 percenta; po prevzorkovaní útočných stôp je to 93,5 až 94,1
 percenta. Rozsahy sa nedajú porovnať (prevzorkúvajú sa iné dáta) a tento postup
 používa 300 útočných stôp na index proti 100, takže porovnanie oba postupy nerozlíši.
@@ -1106,7 +1107,7 @@ oproti 33 (obe bez rekalibrácie), takže 93,4 percenta neplatí pre každú akv
 
 \section*{Záver}
 
-Šablónový útok získal dosť na zloženie funkčného modelu malej siete a jedného neurónu väčšej, na jednom čipe a pri predpokladaných konštantách obete. Na sieti
+Šablónový útok získal dosť na zloženie funkčného modelu malej siete a jedného neurónu väčšej pri predpokladaných konštantách obete. Na sieti
 10-6-1, ktorá skrytú vrstvu takmer nevyužíva, rozhodnutia zodpovedajú originálu na
 99,99 percentách vstupov. Z modelu MNIST sa útočil jeden neurón: presných je 96,6
 percenta váh spolu s biasom, po prevzorkovaní 93 až 94 percent. Profilovanie používa
