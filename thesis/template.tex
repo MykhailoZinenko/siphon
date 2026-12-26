@@ -56,6 +56,7 @@
 \usepackage{url, hyperref}
 \usepackage{enumitem}
 \usepackage{multicol}
+\usepackage{pdfpages}
 
 
 % Spacing
@@ -106,12 +107,12 @@
 \newcommand{\universityName}{Slovak University of Technology in Bratislava}
 \newcommand{\facultName}{Faculty of Informatics and Information Technologies}
 \newcommand{\city}{Bratislava}
-\newcommand{\supervisor}{Xiaolu Hou}  % add academic title if required by AIS
+\newcommand{\supervisor}{doc. Xiaolu Hou, Ph.D.}
 % \let (not \newcommand) so the \ifx...\empty guards below actually fire.
 % If there is a second supervisor: \renewcommand{\additionalsupervisor}{Name}
 \let\additionalsupervisor\empty
 \newcommand{\submissiondate}{December 2026}
-\newcommand{\evidencenumber}{[Evidence Number]}
+\newcommand{\evidencenumber}{FIIT-16768-136226}
 \renewcommand{\bibname}{References} 
 
 
@@ -215,17 +216,8 @@ Additional supervisor: & \additionalsupervisor \\
 
 \newpage
 
-% Assignment page (to be replaced with official assignment)
-\newpage
-\thispagestyle{empty}
-\begin{center}
-    \vspace*{3cm}
-    {\Large \textbf{ASSIGNMENT}}\\[2cm]
-    
-    {\large Insert the official thesis assignment from the university system here!}\\[1cm]
-    Go to AIS -> Portál študenta -> Záverečná práca -> Zobraziť zadanie -> Download PDF
-    
-\end{center}
+% Assignment page: the official assignment from AIS
+\includepdf[pages=-,pagecommand={\thispagestyle{empty}}]{assignment.pdf}
 
 % Empty page after assignment
 \newpage

@@ -42,6 +42,7 @@ Path("_build/preview.tex").write_text(src)
 PYEOF
 
 cp -R figures _build/ 2>/dev/null || true
+cp assignment.pdf _build/
 tectonic -X compile _build/preview.tex --outdir _build -Z continue-on-errors \
   > _build/tectonic.log 2>&1 || true
 grep -vE "Underfull|Overfull|Missing character|could not represent|warning:" _build/tectonic.log | tail -5
