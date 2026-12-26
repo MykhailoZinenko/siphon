@@ -4,7 +4,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}   % must precede fontenc so T1 Slovak glyphs resolve
 \usepackage[T1]{fontenc}
-\usepackage[english]{babel}
+\usepackage[slovak,english]{babel}
 
 % xcolor is loaded with [table] before colortbl, which otherwise pulls it in
 % without options and causes an option clash.
@@ -1051,6 +1051,7 @@ neurons.
 
 % Resume (ONLY IF YOU choose English thesis)
 \phantomsection
+\begin{otherlanguage}{slovak}
 \chapter*{Resume}
 \addcontentsline{toc}{chapter}{Resume}
 \vspace{2em}
@@ -1115,6 +1116,8 @@ klon útočníka, stopy príkonu obete a jej konštanty; ochranu pamäte pred č
 netestovala a softvérové protiopatrenia nehodnotila. Náklady na celú vrstvu zostávajú netestované.
 
 
+
+\end{otherlanguage}
 
 % Bibliography part
 \phantomsection

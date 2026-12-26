@@ -26,10 +26,25 @@ def render(m):
                          capture_output=True, text=True, check=True)
     return out.stdout
 src = re.sub(r"\\printbibliography\[[^\]]*\]", render, src)
+# Tectonic is XeTeX, whose bundle has T1 Latin Modern as bitmap-style TFMs with no
+# caron glyphs, so every Slovak s, z, c, t, l, d, n with a caron vanished from the
+# local PDF while Overleaf (pdfLaTeX, T1 + lmodern) rendered them. Locally the same
+# face is loaded as OpenType instead; template.tex is not modified.
+src = src.replace(r"\usepackage[utf8]{inputenc}", "")
+src = src.replace(r"\usepackage{lmodern}   % must precede fontenc so T1 Slovak glyphs resolve", "")
+src = src.replace(r"\usepackage{lmodern} % More modern font than Computer Modern", "")
+src = src.replace(r"\usepackage[T1]{fontenc}",
+    r"\usepackage{fontspec}\setmainfont{lmroman10-regular.otf}"
+    r"[BoldFont=lmroman10-bold.otf,ItalicFont=lmroman10-italic.otf,BoldItalicFont=lmroman10-bolditalic.otf]"
+    r"\setsansfont{lmsans10-regular.otf}[BoldFont=lmsans10-bold.otf,ItalicFont=lmsans10-oblique.otf]"
+    r"\setmonofont{lmmono10-regular.otf}")
 Path("_build/preview.tex").write_text(src)
 PYEOF
 
 cp -R figures _build/ 2>/dev/null || true
 tectonic -X compile _build/preview.tex --outdir _build -Z continue-on-errors \
-  2>&1 | grep -vE "Underfull|Overfull|Missing character|could not represent|warning:" | tail -5
+  > _build/tectonic.log 2>&1 || true
+grep -vE "Underfull|Overfull|Missing character|could not represent|warning:" _build/tectonic.log | tail -5
+# glyph loss is the one warning that must never be filtered out unseen
+echo "missing glyphs: $(grep -c 'Missing character' _build/tectonic.log)"
 echo "pdf: $(pwd)/_build/preview.pdf"
